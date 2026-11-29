@@ -91,17 +91,17 @@ pub(crate) fn fill_paths(shapes: &[&Shape], settings: &Layer) -> Vec<JobPath> {
 }
 
 /// Offset (contour) fill: rings following the outline, stepping inward by `interval` until the
-/// shape is used up, outermost first. Each ring is offset from the original outline, so rounding
-/// doesn't build up.
+/// shape is used up, outermost first.
 fn offset_fill(region: &BezPath, interval: f64) -> Vec<JobPath> {
     const MAX_RINGS: usize = 20_000;
+    contour_rings(region, interval, MAX_RINGS)
+}
+
+/// Up to `max` contour rings following the outline of `region`, stepping inward by `interval`.
+fn contour_rings(region: &BezPath, interval: f64, max: usize) -> Vec<JobPath> {
     let mut out = Vec::new();
-    for k in 0..MAX_RINGS {
-        let Some(ring) = bc_geom::ops::offset(region, -(k as f64 + 0.5) * interval) else { break };
+    for ring in bc_geom::ops::inward_rings(region, interval, max) {
         let lines: Vec<Vec<Point>> = bc_geom::flatten(&ring, OUTPUT_TOLERANCE).into_iter().filter(|l| l.closed && l.points.len() >= 3).map(|l| l.points).collect();
-        if lines.is_empty() {
-            break;
-        }
         for mut pts in lines {
             if pts.first() != pts.last() {
                 pts.push(pts[0]);

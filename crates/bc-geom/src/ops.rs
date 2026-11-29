@@ -98,6 +98,42 @@ pub fn offset(path: &BezPath, distance: f64) -> Option<BezPath> {
     (!out.elements().is_empty()).then_some(out)
 }
 
+/// How much an offset-fill step may simplify the ring it works from, in mm. Below what the laser
+/// can show, and enough to drop the tiny slivers where imported outlines nearly coincide.
+const OFFSET_FILL_SIMPLIFY: f64 = 0.02;
+
+/// Rings for an offset (contour) fill: the region of `path` offset inward by `interval` mm, then
+/// inward again, until nothing is left (or `max_rings`). The first ring is half an interval in,
+/// so it does not sit on the outline.
+///
+/// Each step works from the previous ring, simplified first. Offsetting the original region again
+/// for every ring gets slower with every step on outlines that nearly coincide (duplicated DXF
+/// layers, say), until it stalls; stepping and simplifying keeps it quick.
+pub fn inward_rings(path: &BezPath, interval: f64, max_rings: usize) -> Vec<BezPath> {
+    use geo::Simplify;
+    let mut out = Vec::new();
+    let mut current = region(path);
+    let step = interval.max(1e-6);
+    let mut distance = step / 2.0;
+    for _ in 0..max_rings {
+        if current.0.is_empty() {
+            break;
+        }
+        let next = current.simplify(OFFSET_FILL_SIMPLIFY).buffer(-distance);
+        if next.0.is_empty() {
+            break;
+        }
+        let ring = region_to_path(&next);
+        if ring.elements().is_empty() {
+            break;
+        }
+        out.push(ring);
+        current = next;
+        distance = step;
+    }
+    out
+}
+
 /// Stencil bridges: wherever the region has a hole (the middle of an O, A or B), cuts a strip
 /// `width` mm wide across the shape through the hole's centre, vertically or `horizontal`ly. Cut
 /// out of a sheet, the island in the hole then stays attached by two bridges instead of falling
@@ -168,4 +204,43 @@ pub fn clip_lines(path: &BezPath, inside: &BezPath) -> BezPath {
 pub fn area(path: &BezPath) -> f64 {
     use geo::Area;
     region(path).unsigned_area()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ring(x0: f64, y0: f64, x1: f64, y1: f64) -> BezPath {
+        crate::polyline_path(&[Point::new(x0, y0), Point::new(x1, y0), Point::new(x1, y1), Point::new(x0, y1)], true)
+    }
+
+    #[test]
+    fn inward_rings_step_from_the_outline_to_the_middle() {
+        let rings = inward_rings(&ring(0.0, 0.0, 10.0, 10.0), 1.0, 1000);
+        // A 10 mm square: rings inset 0.5, 1.5, 2.5, 3.5 and 4.5 mm, then nothing.
+        assert_eq!(rings.len(), 5);
+        for (i, r) in rings.iter().enumerate() {
+            let side = 10.0 - 2.0 * (i as f64 + 0.5);
+            assert!((area(r) - side * side).abs() < 0.2, "ring {i}: area {} expected {}", area(r), side * side);
+        }
+    }
+
+    #[test]
+    fn inward_rings_stay_off_the_outline() {
+        // The first ring is half an interval in, so it has less area than the shape itself.
+        let rings = inward_rings(&ring(0.0, 0.0, 10.0, 10.0), 1.0, 1000);
+        assert!(area(&rings[0]) < 100.0);
+    }
+
+    #[test]
+    fn inward_rings_finish_with_almost_coincident_outlines() {
+        // Duplicated outlines a hair apart (as in DXF files exported per colour) used to make each
+        // step slower than the last, to the point of stalling. They still finish and step to the
+        // middle rather than spinning on the sliver between them.
+        let mut path = ring(0.0, 0.0, 20.0, 20.0);
+        path.extend(ring(0.001, 0.0, 20.001, 20.0).elements().iter().copied());
+        let rings = inward_rings(&path, 1.0, 1000);
+        assert!(rings.len() < 20, "{} rings", rings.len());
+        assert!(rings.iter().all(|r| area(r) < 400.0), "a ring grew instead of shrinking");
+    }
 }
