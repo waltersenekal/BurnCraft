@@ -757,7 +757,6 @@ pub struct MaterialTest {
     pub test_speed: f64,
     pub origin_x: f64,
     pub origin_y: f64,
-    pub fill: bool,
     pub power_min: f64,
     pub power_max: f64,
     pub rows: usize,
@@ -800,7 +799,6 @@ impl Default for MaterialTest {
             test_speed: 100.0,
             origin_x: 10.0,
             origin_y: 10.0,
-            fill: true,
             power_min: 10.0,
             power_max: 60.0,
             rows: 5,
@@ -930,8 +928,12 @@ impl MaterialTest {
 
     /// Builds the test grid as a job: one layer per cell (power by row, speed by column), plus labels.
     fn grid_job(&self, fonts: &FontLibrary) -> Job {
+        let heading_text = self.heading_text.trim();
+        let heading_space = if self.heading && !heading_text.is_empty() { 8.0 } else { 0.0 };
         let label_margin = if self.labels { 14.0 } else { 0.0 };
-        let (x0, y0) = (self.origin_x + label_margin, self.origin_y + if self.labels { 8.0 } else { 0.0 });
+        let top = self.origin_y + heading_space;
+        let (x0, y0) = (self.origin_x + label_margin, top + if self.labels { 8.0 } else { 0.0 });
+        let interval = self.fill_interval.unwrap_or(self.interval).max(0.01);
         let mut job = Job::default();
         let mut cell_index = 0;
         for r in 0..self.rows.max(1) {
@@ -946,56 +948,76 @@ impl MaterialTest {
                 settings.min_power = power;
                 settings.max_power = power;
                 settings.passes = self.passes;
-                settings.interval = self.interval;
-                settings.mode = if self.fill { LayerMode::Fill } else { LayerMode::Line };
-                let paths: Vec<JobPath> = if self.fill {
-                    bc_job::scanlines(&[ring], self.interval.max(0.01), true).into_iter().map(JobPath::burn).collect()
-                } else {
-                    let mut closed = ring.clone();
-                    closed.push(ring[0]);
-                    vec![JobPath::burn(closed)]
-                };
+                settings.interval = interval;
+                settings.mode = LayerMode::Fill;
+                // Only fill: an outline pass would burn at another speed, so the square would no
+                // longer show just the speed and power being tested.
+                let paths: Vec<JobPath> = bc_job::scanlines(&[ring], interval, true).into_iter().map(JobPath::burn).collect();
                 let paths = (0..self.passes.max(1)).flat_map(|_| paths.iter().cloned()).collect();
                 job.layers.push(JobLayer { index: cell_index % bc_doc::CUT_LAYER_COUNT, settings, paths });
                 cell_index += 1;
             }
         }
-        if self.labels {
-            let family = fonts.default_family();
-            let mut paths = Vec::new();
-            let mut label = |text: &str, centre: Point| {
-                if let Some(outline) = fonts.outline(text, &family, 2.5, false, false, &bc_doc::TextStyle::default()) {
-                    let placed = bc_geom::Affine::translate(centre.to_vec2()) * outline;
-                    for mut line in bc_geom::flatten(&placed, 0.02) {
-                        if line.closed {
-                            line.points.push(line.points[0]);
-                        }
-                        paths.push(JobPath::burn(line.points));
+        // Labels, the heading and the border are marks, burned on one low-power line layer.
+        let family = fonts.default_family();
+        let mut marks = Vec::new();
+        let mut label = |text: &str, centre: Point, size: f64| {
+            if let Some(outline) = fonts.outline(text, &family, size, false, false, &bc_doc::TextStyle::default()) {
+                let placed = bc_geom::Affine::translate(centre.to_vec2()) * outline;
+                for mut line in bc_geom::flatten(&placed, 0.02) {
+                    if line.closed {
+                        line.points.push(line.points[0]);
                     }
+                    marks.push(JobPath::burn(line.points));
                 }
-            };
+            }
+        };
+        if self.labels {
             for r in 0..self.rows.max(1) {
                 let y = y0 + r as f64 * (self.cell + self.gap) + self.cell / 2.0;
-                label(&format!("{:.0}%", lerp(self.power_min, self.power_max, r, self.rows)), Point::new(self.origin_x + label_margin / 2.0, y));
+                label(&format!("{:.0}%", lerp(self.power_min, self.power_max, r, self.rows)), Point::new(self.origin_x + label_margin / 2.0, y), 2.5);
             }
             for c in 0..self.columns.max(1) {
                 let x = x0 + c as f64 * (self.cell + self.gap) + self.cell / 2.0;
-                label(&self.speed.number(lerp(self.speed_min, self.speed_max, c, self.columns)), Point::new(x, self.origin_y + 4.0));
+                label(&self.speed.number(lerp(self.speed_min, self.speed_max, c, self.columns)), Point::new(x, top + 4.0), 2.5);
             }
+        }
+        if heading_space > 0.0 {
+            let width = (self.columns.max(1) - 1) as f64 * (self.cell + self.gap) + self.cell;
+            label(heading_text, Point::new(x0 + width / 2.0, self.origin_y + heading_space / 2.0), 5.0);
+        }
+        if self.border {
+            // Round everything the test draws, cells and marks alike.
+            let mut min = Point::new(f64::INFINITY, f64::INFINITY);
+            let mut max = Point::new(f64::NEG_INFINITY, f64::NEG_INFINITY);
+            for p in job.layers.iter().flat_map(|l| l.paths.iter()).flat_map(|p| p.points.iter()).chain(marks.iter().flat_map(|p| p.points.iter())) {
+                min.x = min.x.min(p.x);
+                min.y = min.y.min(p.y);
+                max.x = max.x.max(p.x);
+                max.y = max.y.max(p.y);
+            }
+            if min.x.is_finite() {
+                let m = 3.0;
+                let (a, b) = (Point::new(min.x - m, min.y - m), Point::new(max.x + m, max.y + m));
+                marks.push(JobPath::burn(vec![a, Point::new(b.x, a.y), b, Point::new(a.x, b.y), a]));
+            }
+        }
+        if !marks.is_empty() {
             let mut settings = Layer::new(0);
             settings.name = "Labels".into();
             settings.speed = self.label_speed;
             settings.min_power = self.label_power;
             settings.max_power = self.label_power;
-            if !paths.is_empty() {
-                job.layers.push(JobLayer { index: 0, settings, paths });
-            }
+            settings.mode = LayerMode::Line;
+            job.layers.push(JobLayer { index: 0, settings, paths: marks });
         }
         job
     }
 
     /// Settings for the interval, focus and kerf tests.
     fn other_test_ui(&mut self, ui: &mut egui::Ui) {
+        let max = self.max_speed.unwrap_or(2000.0).max(1.0);
+        self.test_speed = self.test_speed.min(max);
         let mm = |ui: &mut egui::Ui, v: &mut f64, range: std::ops::RangeInclusive<f64>| ui.add(egui::DragValue::new(v).range(range).speed(0.1).suffix(" mm"));
         ui.weak(match self.kind {
             TestKind::Interval => "Fills squares at different line intervals: pick the coarsest that still looks solid.",
@@ -1038,8 +1060,11 @@ impl MaterialTest {
             ui.label("Power / speed");
             ui.horizontal(|ui| {
                 ui.add(egui::DragValue::new(&mut self.test_power).range(0.0..=100.0).suffix(" %"));
-                ui.add(self.speed.edit(&mut self.test_speed, 1.0..=2000.0));
+                ui.add(self.speed.edit(&mut self.test_speed, 1.0..=max));
             });
+            if self.max_speed.is_some() {
+                ui.weak(format!("Speed is limited to the machine's max rate ({})", self.speed.format(max)));
+            }
             ui.end_row();
             ui.label("Position");
             ui.horizontal(|ui| {
@@ -1073,6 +1098,10 @@ impl MaterialTest {
                 });
                 return;
             }
+            let max = self.max_speed.unwrap_or(2000.0).max(1.0);
+            self.speed_min = self.speed_min.min(max);
+            self.speed_max = self.speed_max.min(max);
+            self.label_speed = self.label_speed.min(max);
             ui.weak(format!("Burns a grid of squares: power changes down the rows, {} across the columns.", self.speed.label().to_lowercase()));
             egui::Grid::new("material-test").num_columns(4).spacing([8.0, 4.0]).show(ui, |ui| {
                 ui.label("Power %");
@@ -1081,8 +1110,8 @@ impl MaterialTest {
                 ui.add(egui::DragValue::new(&mut self.rows).range(1..=10).suffix(" rows"));
                 ui.end_row();
                 ui.label(self.speed.label());
-                ui.add(self.speed.edit(&mut self.speed_min, 1.0..=2000.0).prefix("from "));
-                ui.add(self.speed.edit(&mut self.speed_max, 1.0..=2000.0).prefix("to "));
+                ui.add(self.speed.edit(&mut self.speed_min, 1.0..=max).prefix("from "));
+                ui.add(self.speed.edit(&mut self.speed_max, 1.0..=max).prefix("to "));
                 ui.add(egui::DragValue::new(&mut self.columns).range(1..=10).suffix(" columns"));
                 ui.end_row();
                 ui.label("Cells");
@@ -1090,10 +1119,16 @@ impl MaterialTest {
                 ui.add(egui::DragValue::new(&mut self.gap).range(0.0..=20.0).speed(0.2).prefix("gap ").suffix(" mm"));
                 ui.add(egui::DragValue::new(&mut self.passes).range(1..=20).suffix(" pass(es)"));
                 ui.end_row();
-                ui.label("Mode");
-                ui.radio_value(&mut self.fill, true, "Fill");
-                ui.radio_value(&mut self.fill, false, "Line");
-                ui.add_enabled(self.fill, egui::DragValue::new(&mut self.interval).range(0.02..=1.0).speed(0.005).prefix("interval ").suffix(" mm"));
+                ui.label("Fill interval");
+                match self.fill_interval {
+                    Some(interval) => {
+                        ui.label(format!("{interval:.3} mm")).on_hover_text("From the machine's spot size and overlap");
+                        ui.weak("from spot & overlap");
+                    }
+                    None => {
+                        ui.add(egui::DragValue::new(&mut self.interval).range(0.02..=1.0).speed(0.005).suffix(" mm"));
+                    }
+                }
                 ui.end_row();
                 ui.label("Position");
                 ui.add(egui::DragValue::new(&mut self.origin_x).speed(0.5).prefix("X ").suffix(" mm"));
@@ -1101,9 +1136,17 @@ impl MaterialTest {
                 ui.end_row();
                 ui.checkbox(&mut self.labels, "Labels");
                 ui.add_enabled(self.labels, egui::DragValue::new(&mut self.label_power).range(0.0..=100.0).prefix("power ").suffix(" %"));
-                ui.add_enabled(self.labels, self.speed.edit(&mut self.label_speed, 1.0..=2000.0).prefix("speed "));
+                ui.add_enabled(self.labels, self.speed.edit(&mut self.label_speed, 1.0..=max).prefix("speed "));
                 ui.end_row();
             });
+            ui.horizontal(|ui| {
+                ui.checkbox(&mut self.heading, "Heading");
+                ui.add_enabled(self.heading, egui::TextEdit::singleline(&mut self.heading_text).desired_width(180.0));
+                ui.checkbox(&mut self.border, "Border");
+            });
+            if self.max_speed.is_some() {
+                ui.weak(format!("Speeds are limited to the machine's max rate ({})", self.speed.format(max)));
+            }
             ui.separator();
             ui.horizontal(|ui| {
                 if ui.button("Preview").clicked() { out = Some(TestAction::Preview); }
