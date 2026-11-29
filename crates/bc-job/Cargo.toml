@@ -5,8 +5,8 @@ version.workspace = true
 license.workspace = true
 
 [dependencies]
-bc-doc = { version = "0.1.0", path = "../bc-doc" }
-bc-geom = { version = "0.1.0", path = "../bc-geom" }
-bc-raster = { version = "0.1.0", path = "../bc-raster" }
+bc-doc = { path = "../bc-doc" }
+bc-geom = { path = "../bc-geom" }
+bc-raster = { path = "../bc-raster" }
 serde = { version = "1.0.229", features = ["derive"] }
 
