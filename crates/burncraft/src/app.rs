@@ -1480,7 +1480,7 @@ impl BurnCraftApp {
                     }
                 });
                 ui.separator();
-                for c in [BreakApart, AutoJoin, ClosePaths, ReversePath, ReverseCutDirection, ResetCutStart, RoundCorners, TextOnPath, CopyAlongPath, Warp, Simplify, Blend, ClipToShape] {
+                for c in [BreakApart, CloseShape, AutoJoin, ClosePaths, ReversePath, ReverseCutDirection, ResetCutStart, RoundCorners, TextOnPath, CopyAlongPath, Warp, Simplify, Blend, ClipToShape] {
                     self.command_item(ui, c);
                 }
                 ui.separator();
@@ -1588,6 +1588,9 @@ impl BurnCraftApp {
         }
         self.move_to_layer_menu(ui);
         ui.separator();
+        // The one repair that matters for a line that won't fill or cut as an outline.
+        self.command_item(ui, CloseShape);
+        ui.separator();
         for c in [Group, Ungroup, Lock, Unlock] {
             self.command_item(ui, c);
         }
@@ -1602,7 +1605,7 @@ impl BurnCraftApp {
             }
         });
         ui.menu_button("Shape", |ui| {
-            for c in [Boolean(BooleanOp::Union), Boolean(BooleanOp::Subtract), Boolean(BooleanOp::Intersect), Offset, ConvertToPath, BreakApart, AutoJoin, ClosePaths, ReversePath] {
+            for c in [Boolean(BooleanOp::Union), Boolean(BooleanOp::Subtract), Boolean(BooleanOp::Intersect), Offset, ConvertToPath, BreakApart, CloseShape, AutoJoin, ClosePaths, ReversePath] {
                 self.command_item(ui, c);
             }
         });

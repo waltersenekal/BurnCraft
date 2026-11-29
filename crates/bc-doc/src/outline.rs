@@ -474,7 +474,7 @@ fn chain_issue(doc: &Document, open: &[OpenPath], nodes: &[Point], ends: &[(usiz
                     hint: "The ends meet, but the outline is not closed".into(),
                     message: with_fill(
                         fills,
-                        "The two ends of this outline already meet here, but the outline is marked as open. Select it and press Close Paths (Tools > Close Paths), or use the Fix button.".into(),
+                        "The two ends of this outline already meet here, but the outline is marked as open. Select it and press Close Shape (Tools > Close Shape), or use the Fix button.".into(),
                     ),
                     shapes,
                     layer,
@@ -498,7 +498,7 @@ fn chain_issue(doc: &Document, open: &[OpenPath], nodes: &[Point], ends: &[(usiz
                 message: with_fill(
                     fills,
                     format!(
-                        "These {lines} open lines meet end to end at every corner, but they are still separate shapes. Join them into one closed outline (Tools > Auto-Join), or use the Fix button."
+                        "These {lines} open lines meet end to end at every corner, but they are still separate shapes. Join them into one closed outline with Close Shape (Tools > Close Shape), or use the Fix button."
                     ),
                 ),
                 shapes,
@@ -526,14 +526,14 @@ fn chain_issue(doc: &Document, open: &[OpenPath], nodes: &[Point], ends: &[(usiz
             format!("The outline is open: its ends are {gap:.1} mm apart")
         };
         let message = if single_line {
-            "This is an open line, not a closed outline. Draw it as a closed shape, or select it with the lines that complete the outline and press Auto-Join (Tools > Auto-Join).".to_string()
+            "This is an open line, not a closed outline. Draw it as a closed shape, or select it with the lines that complete the outline and press Close Shape (Tools > Close Shape).".to_string()
         } else if comp.len() == 1 {
             format!(
                 "The outline is open by {gap:.2} mm between its two ends. Close it with a straight line (the Fix button), or drag the two ends together."
             )
         } else {
             format!(
-                "These {} open lines almost make an outline, but there is a {gap:.2} mm gap here. Drag the two ends together, then join them (Tools > Auto-Join).",
+                "These {} open lines almost make an outline, but there is a {gap:.2} mm gap here. Drag the two ends together, then join them with Close Shape (Tools > Close Shape).",
                 shapes.len()
             )
         };
@@ -618,7 +618,7 @@ mod tests {
         assert_eq!(found[0].highlights.len(), 4);
         assert_eq!(found[0].fix, Some(Fix::Join { lines: 4 }));
         assert_eq!(found[0].fix_label().as_deref(), Some("Join 4 lines"));
-        assert!(found[0].message.contains("Auto-Join"), "{}", found[0].message);
+        assert!(found[0].message.contains("Close Shape"), "{}", found[0].message);
         assert!(found[0].focus.x0 <= 0.0 && found[0].focus.x1 >= 20.0);
     }
 

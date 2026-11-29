@@ -495,6 +495,36 @@ pub fn auto_join(doc: &mut Document, sel: &Selection, tolerance: f64) -> Selecti
     out
 }
 
+/// Repairs open outlines in `sel` in one step: joins separate lines whose ends meet within
+/// `tolerance` mm, closes paths whose own ends meet, and bridges the remaining gap of any chain
+/// that encloses an area. A lone straight line is left open (it has nothing to enclose). Returns
+/// the new selection, how many shapes were merged away and how many outlines were closed.
+pub fn close_shape(doc: &mut Document, sel: &Selection, tolerance: f64) -> (Selection, usize, usize) {
+    let closed_before = sel.iter().filter(|id| doc.shape(**id).is_some_and(|s| s.is_closed())).count();
+    let before = doc.shapes.len();
+    let joined = auto_join(doc, sel, tolerance);
+    let merged = before.saturating_sub(doc.shapes.len());
+    close_paths(doc, &joined, tolerance);
+    // Lines that meet end to end with a gap too wide for the join still make one chain: bridge it.
+    // A single straight line would only become a zero-area loop, so it is left as it is.
+    let loose: Selection = joined
+        .iter()
+        .copied()
+        .filter(|id| doc.shape(*id).is_some_and(|s| matches!(s.kind, ShapeKind::Path(_)) && !s.is_closed() && !is_bare_line(s)))
+        .collect();
+    if !loose.is_empty() {
+        close_paths(doc, &loose, f64::INFINITY);
+    }
+    let closed_after = joined.iter().filter(|id| doc.shape(**id).is_some_and(|s| s.is_closed())).count();
+    (joined, merged, closed_after.saturating_sub(closed_before))
+}
+
+/// Only straight segments: closing them would enclose no area.
+fn is_bare_line(s: &crate::Shape) -> bool {
+    let lines = bc_geom::flatten(&s.local_path(), 0.05);
+    !lines.is_empty() && lines.iter().all(|l| l.points.len() <= 2)
+}
+
 /// Scales every unit to the width (or height) of the first one in draw order, keeping proportions.
 pub fn make_same_size(doc: &mut Document, sel: &Selection, width: bool) {
     let us = units(doc, sel);
@@ -1015,5 +1045,58 @@ pub fn convert_to_path(doc: &mut Document, sel: &Selection) {
         s.kind = ShapeKind::Path(s.world_path());
         s.transform = Affine::IDENTITY;
         s.effects.clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn line(doc: &mut Document, points: &[Point], closed: bool) -> u64 {
+        doc.add_shape(ShapeKind::Path(bc_geom::polyline_path(points, closed)), Affine::IDENTITY, 0)
+    }
+
+    #[test]
+    fn close_shape_joins_separate_lines_into_one_outline() {
+        let mut doc = Document::default();
+        let ids: Selection = [
+            line(&mut doc, &[Point::new(0.0, 0.0), Point::new(20.0, 0.0)], false),
+            line(&mut doc, &[Point::new(20.0, 0.0), Point::new(20.0, 10.0)], false),
+            line(&mut doc, &[Point::new(20.0, 10.0), Point::new(0.0, 10.0)], false),
+            line(&mut doc, &[Point::new(0.0, 10.0), Point::new(0.0, 0.0)], false),
+        ]
+        .into_iter()
+        .collect();
+        let (sel, merged, closed) = close_shape(&mut doc, &ids, 1.0);
+        assert_eq!(doc.shapes.len(), 1, "four lines become one outline");
+        assert_eq!(sel.len(), 1);
+        assert_eq!(merged, 3);
+        assert_eq!(closed, 1);
+        assert!(doc.shape(*sel.iter().next().unwrap()).expect("the outline").is_closed());
+    }
+
+    #[test]
+    fn close_shape_bridges_a_gap_in_a_single_outline() {
+        // A U of three lines with the two ends 2 mm apart: joining is no use (one shape), but the
+        // gap is bridged so the shape can be filled.
+        let mut doc = Document::default();
+        let u = [Point::new(0.0, 0.0), Point::new(20.0, 0.0), Point::new(20.0, 10.0), Point::new(0.0, 10.0), Point::new(0.0, 2.0)];
+        let id = line(&mut doc, &u, false);
+        let ids = Selection::from([id]);
+        let (sel, merged, closed) = close_shape(&mut doc, &ids, 1.0);
+        assert_eq!(sel.len(), 1);
+        assert_eq!(merged, 0);
+        assert_eq!(closed, 1);
+        assert!(doc.shape(id).expect("still there").is_closed());
+    }
+
+    #[test]
+    fn close_shape_leaves_a_lone_line_open() {
+        let mut doc = Document::default();
+        let id = line(&mut doc, &[Point::new(0.0, 0.0), Point::new(20.0, 0.0)], false);
+        let ids = Selection::from([id]);
+        let (sel, merged, closed) = close_shape(&mut doc, &ids, 1.0);
+        assert_eq!((sel.len(), merged, closed), (1, 0, 0));
+        assert!(!doc.shape(id).expect("still there").is_closed(), "a straight line has nothing to enclose");
     }
 }
