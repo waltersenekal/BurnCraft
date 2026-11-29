@@ -288,6 +288,18 @@ sh scripts/macos-app.sh
 
 It builds BurnCraft and puts the app in `target/release/BurnCraft.app`. Drag it to Applications. The first time it uses the camera, macOS asks whether **BurnCraft** may use it.
 
+**Windows zip:** to build the 64-bit Windows version and pack it into a zip you can hand out, run:
+
+```bash
+sh scripts/windows-zip.sh
+```
+
+On Linux or macOS it cross-compiles with [cargo-xwin](https://github.com/rust-cross/cargo-xwin), which needs clang and downloads the Microsoft C runtime and Windows SDK on the first run; on Windows it uses a normal `cargo build`. The zip ends up in `dist/BurnCraft-<version>-windows-x86_64.zip`, with `burncraft.exe`, the README, licence and build information.
+
+The zip is unsigned, so Windows SmartScreen may warn on first run.
+
+BurnCraft has no telemetry and does not contact a BurnCraft server. It uses the network only for a laser controller the user configures (for example Ruida over Ethernet) and for the optional remote-monitoring page on the local network. See [PRIVACY.md](PRIVACY.md) for the details.
+
 **Linux desktop icon:** Wayland compositors don't take a window's icon from the program itself; they look for a `.desktop` file whose name matches the window's app id. Started from a terminal without one, BurnCraft shows the desktop's placeholder icon. Run BurnCraft once with:
 
 ```bash
