@@ -57,6 +57,8 @@ pub struct ViewPrefs {
     pub y_up: bool,
     /// Selection point used by the edit bar (0..9, row-major from the top-left; 4 = centre).
     pub anchor: usize,
+    /// Preview: show rapid moves between cuts.
+    pub preview_show_travel: bool,
     pub allow_move: bool,
     pub allow_size: bool,
     pub allow_rotate: bool,
@@ -78,6 +80,7 @@ impl Default for ViewPrefs {
             show_rulers: true,
             y_up: true,
             anchor: 4,
+            preview_show_travel: true,
             allow_move: true,
             allow_size: true,
             allow_rotate: true,
@@ -1285,7 +1288,7 @@ impl BurnCraftApp {
         let bed = self.doc.bed_size;
         let result = self.design_job().and_then(|job| match action {
             LaserAction::Preview => {
-                self.preview = Some(Preview::new(job, "design".into(), self.laser.settings.rapid_speed));
+                self.preview = Some(Preview::new(job, "design".into(), self.laser.settings.rapid_speed, self.prefs.preview_show_travel));
                 Ok(())
             }
             LaserAction::Frame | LaserAction::Lp2Frame(_) => {
@@ -1974,7 +1977,7 @@ impl BurnCraftApp {
                 let bed = self.doc.bed_size;
                 t.speed = self.laser.speed(self.prefs.units);
                 match t.ui(ctx, self.laser.device.connected) {
-                    Some(TestAction::Preview) => self.preview = Some(Preview::new(t.job(&self.fonts), "material test".into(), self.laser.settings.rapid_speed)),
+                    Some(TestAction::Preview) => self.preview = Some(Preview::new(t.job(&self.fonts), "material test".into(), self.laser.settings.rapid_speed, self.prefs.preview_show_travel)),
                     Some(TestAction::Frame) => {
                         if let Err(e) = self.laser.frame(&t.job(&self.fonts), bed) {
                             self.error(e);
@@ -1993,7 +1996,7 @@ impl BurnCraftApp {
                 use crate::dialogs::SectionAction;
                 let bed = self.doc.bed_size;
                 match d.ui(ctx, bed, self.laser.device.connected) {
-                    Some(SectionAction::Preview(k)) => self.preview = Some(Preview::new(d.section(k), format!("section {}", k + 1), self.laser.settings.rapid_speed)),
+                    Some(SectionAction::Preview(k)) => self.preview = Some(Preview::new(d.section(k), format!("section {}", k + 1), self.laser.settings.rapid_speed, self.prefs.preview_show_travel)),
                     Some(SectionAction::Frame(k)) => {
                         if let Err(e) = self.laser.absolute(|l| l.frame(&d.section(k), bed)) {
                             self.error(e);
@@ -2338,6 +2341,10 @@ impl BurnCraftApp {
                 }
             }
             None => {}
+        }
+        // Remember the preview's Show travel choice for the next preview.
+        if let Some(p) = &self.preview {
+            self.prefs.preview_show_travel = p.show_travel;
         }
     }
 
