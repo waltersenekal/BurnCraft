@@ -1,0 +1,43 @@
+{
+  // Compile + run under a debugger. Pick a configuration in the Run and Debug
+  // view (Ctrl+Shift+D), then press F5. Set breakpoints by clicking left of a
+  // line number; F10 = step over, F11 = step into, Shift+F11 = step out.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // Recommended: install the "CodeLLDB" extension (vadimcn.vscode-lldb).
+      // Rust-aware value display and clean stepping.
+      "name": "BurnCraft (CodeLLDB)",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": ["build", "-p", "burncraft"],
+        "filter": { "name": "burncraft", "kind": "bin" }
+      },
+      // No "program" here: the cargo block above locates the binary itself,
+      // which also keeps this working on Windows (target\debug\burncraft.exe).
+      "cwd": "${workspaceFolder}",
+      "args": [],
+      "env": {}
+    },
+    {
+      // Linux only: uses the system gdb via the C/C++ extension. macOS has no
+      // /usr/bin/gdb and Windows has no system gdb, so use the CodeLLDB
+      // configuration there instead.
+      "name": "BurnCraft (gdb, Linux)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/target/debug/burncraft",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "miDebuggerPath": "/usr/bin/gdb",
+      "setupCommands": [
+        { "description": "Enable gdb pretty-printing", "text": "-enable-pretty-printing", "ignoreFailures": true }
+      ],
+      "preLaunchTask": "cargo build (debug)"
+    }
+  ]
+}

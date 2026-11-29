@@ -4,3 +4,6 @@ target/
 diagnostics/
 
 dist/
+
+# Personal editor settings. The shared launch/tasks/extensions files are committed.
+.vscode/settings.json

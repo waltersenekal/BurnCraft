@@ -1,0 +1,11 @@
+{
+  // VS Code offers to install these when the folder is opened.
+  "recommendations": [
+    // Provides the $rustc problem matcher used by tasks.json.
+    "rust-lang.rust-analyzer",
+    // Provides the "lldb" debug type used by the recommended configuration.
+    "vadimcn.vscode-lldb",
+    // Provides the "cppdbg" debug type used by the gdb configuration.
+    "ms-vscode.cpptools"
+  ]
+}
