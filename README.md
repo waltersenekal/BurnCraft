@@ -95,7 +95,8 @@ If you run BurnCraft on any of the untested controllers, a report of how it went
   - **Ruler guides:** drag them out of the rulers, and drag them back to remove.
 - **Selection and transforms:**
   - Click, Shift+click or drag a box to select. Drag to move.
-  - **Double-click a line** to take every shape joined to it end to end — touching corners, T-junctions and crossing outlines all count — then group it (Ctrl+G) or join it into one outline (Tools > Auto-Join). Shift adds the run to the selection. This is the quick way to pick up an outline that arrived as separate lines from a DXF or SVG.
+  - **Double-click a line** to take every shape joined to it end to end — touching corners, T-junctions and crossing outlines all count — then group it (Ctrl+G) or close it as one outline (right-click > **Close Shape**). Shift adds the run to the selection. This is the quick way to pick up an outline that arrived as separate lines from a DXF or SVG.
+  - **Close Shape:** right-click a line and choose **Close Shape** (also in Tools) to repair an outline. The lines that touch are joined end to end, the shape is closed, and a gap is bridged with a straight line; a lone straight line is left as it is. Right-clicking one line works on the whole run that touches it.
   - Corner handles resize: proportional by default, Ctrl to stretch.
   - A rotate handle (Shift for 15° steps) and shear.
   - Exact X / Y / width / height with an aspect lock, rotate by any angle, mirror.
@@ -167,20 +168,20 @@ If you run BurnCraft on any of the untested controllers, a report of how it went
 - **Up to 255 colour layers.** Dimensions, jig slots and detected items go on hidden tool layers that are never sent to the laser, even in imported projects.
 - **Modes:**
   - **Line:** cut or score along outlines. Holes are cut before outer shapes, and parts are ordered nearest-next.
-  - **Fill:** raster-fill closed shapes (holes stay empty), at any scan angle, with optional cross-hatching. **Offset fill** instead traces rings inward from the outline, which is much faster for thin text and outlines. A shape that isn't closed has no inside to fill, so it isn't filled: the Preview says how many shapes on the layer that is, and Check Design offers **Fix: Join** or **Fix: Close** for them.
+  - **Fill:** raster-fill closed shapes (holes stay empty, and an outline drawn inside another is a hole too, so a fill stops at the next line), at any scan angle, with optional cross-hatching. **Offset fill** instead traces rings inward from the outline, which is much faster for thin text and outlines. A shape that isn't closed has no inside to fill, so it isn't filled: the Preview says how many shapes on the layer that is, and Check Design offers **Fix: Join** or **Fix: Close** for them.
   - **Fill + Line:** engrave the inside, then cut the outline.
   - **Image:** raster-engrave photos with Threshold, Ordered, Floyd–Steinberg, Atkinson, Jarvis or Stucki dithering, or Grayscale (power follows darkness on G-code machines).
 - **Move objects between layers:** click a palette colour, or right-click the selection and choose **Move to Layer** (the layer they're on is highlighted).
 - **Layer warnings:** a layer whose outlines won't close shows a red **!** next to its name. Click it to read what is wrong and press **Fix** there, or **Show** to zoom in on the exact spot.
-- **Per-layer settings:** speed, min/max power, passes, line interval, scan both ways, overscan, air assist, output on/off, visibility, pulse frequency for galvos, and perforation (dashed cutting: cut length and gap).
+- **Per-layer settings:** speed, min/max power, passes, line interval, scan both ways, overscan, air assist, output on/off, visibility, pulse frequency for galvos, edge contours for fill, and perforation (dashed cutting: cut length and gap).
 - **Advanced settings:** kerf compensation, tabs/bridges (count, width, skip holes), lead-ins that start in the scrap, overcut so parts drop out cleanly, and laser on/off delays to pierce thick material (G-code machines).
 - **Cut Box:** one click adds a rectangle (with a margin and optional rounded corners) around the design on its own last layer, to cut the piece free.
 - **Cut library:** save layer settings by name and apply them to any layer.
-- **Test patterns:** a speed × power grid, line-interval squares, a focus ramp (find the focus height on a tilted board) and a kerf strip (cut, push together, measure).
+- **Test patterns:** a speed × power grid, line-interval squares, a focus ramp (find the focus height on a tilted board) and a kerf strip (cut, push together, measure). The speed × power grid always fills its squares — an outline pass would burn at another speed — and can have a heading and a border.
 
 ### Preview and running jobs
 
-- **Preview** (Alt+P): every burn, overscan and travel move drawn on the bed, with a progress scrubber and an estimated job time. **Play** simulates the job at 1× to 100× speed, showing the head, elapsed time and what it's doing.
+- **Preview** (Alt+P): every burn, overscan and travel move drawn on the bed, with a progress scrubber and an estimated job time. **Play** simulates the job at 1× to 100× speed, showing the head, elapsed time and what it's doing. Scroll to zoom, drag to move around, and double-click (or **Fit view**) to show the whole job; tick **Fill window** to make the preview cover the whole BurnCraft window.
 - **Show Cut Order** (View menu): each cut numbered on the design in the order it runs, with its start point, an arrow for its direction and the moves between cuts. The **Cut start** tool sets where a shape's cut starts (click its outline) and which way it runs (Shift+click).
 - **Realistic preview:** the job burned into birch plywood, walnut, slate, black anodised or acrylic, clear acrylic, leather or cardboard. Darkness follows each layer's power, speed and passes.
 - **Frame** the job's outline with the laser off. On machines that support it, you can also frame with the laser on at very low power. Galvos frame with the red pointer.
@@ -321,7 +322,7 @@ Find My Laser, file import and the camera have been checked on all three. Galvo 
 
 ## Connecting your laser
 
-Open **Devices** in the Laser panel (or from the toolbar) and add your machine: **Find My Laser** finds lasers plugged in by USB (GRBL, Marlin, Smoothieware, Ruida) and sets the port and baud rate, plus the work area for GRBL boards (from their `$130` and `$131` settings); **Create Manually** walks through controller, connection, size and origin step by step, with **Read from machine** to fetch the work area. Select the machine in the list, then click **Connect**.
+Open **Devices** in the Laser panel (or from the toolbar) and add your machine: **Find My Laser** finds lasers plugged in by USB (GRBL, Marlin, Smoothieware, Ruida) and sets the port and baud rate, plus the work area for GRBL boards (from their `$130` and `$131` settings); **Create Manually** walks through controller, connection, size and origin step by step, with **Read from machine** to fetch the work area. Select the machine in the list, then click **Connect**. Set **Laser spot** to the focused beam's width: fill previews draw each scan line or contour at that width, so what you see is how wide the burn will be. **Fill spacing** chooses between each layer's interval and an overlap percentage worked out from the spot (25 % overlap = spacing of 75 % of the spot).
 
 <details>
 <summary><b>Ruida (most CO2 lasers)</b></summary>
@@ -442,6 +443,7 @@ Contributions are welcome. Please run the tests and clippy before opening a pull
 ## Roadmap
 
 - [ ] Hardware validation of Ruida over USB, the G-code and galvo drivers, and the camera overlay
+- [ ] Read and use speed limits and spot sizes from controllers other than GRBL (Ruida, galvo, LaserPecker), and improve the UX around capped speeds; needs testing on real machines. GRBL's X/Y max rates (`$110`/`$111`) already cap speed settings, but GRBL does not report the laser dot size, so it is entered by hand.
 - [x] Rotary attachments (roller and chuck)
 - [x] Box and living-hinge generator
 - [x] Remote monitoring from a phone
