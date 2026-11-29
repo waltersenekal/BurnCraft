@@ -15,6 +15,8 @@ APP=target/release/BurnCraft.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp target/release/burncraft "$APP/Contents/MacOS/burncraft"
+cp docs/manual/BurnCraft-User-Manual.pdf "$APP/Contents/Resources/BurnCraft-User-Manual.pdf"
+cp CHANGELOG.md "$APP/Contents/Resources/CHANGELOG.md"
 
 # The icon, at every size macOS asks for.
 ICONSET=target/release/BurnCraft.iconset
@@ -64,4 +66,5 @@ PLIST
 codesign --force --deep --sign - "$APP"
 
 echo "Built $APP"
+echo "The app bundle includes BurnCraft-User-Manual.pdf and CHANGELOG.md in Contents/Resources."
 echo "Drag it to Applications, or run: open \"$APP\""

@@ -1,0 +1,72 @@
+# Changelog
+
+All notable changes to BurnCraft are recorded here.
+
+This is the unofficial **waltersenekal fork**. The original project and source are at
+[DnG-Crafts/BurnCraft](https://github.com/DnG-Crafts/BurnCraft).
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[semantic versioning](https://semver.org/).
+
+## [0.2.1] — 2026-11-29
+
+### Added
+
+- Machine profiles with laser spot size, interval/overlap fill spacing, a material library, and
+  GRBL maximum-speed limits read from `$110` and `$111`.
+- Preview zoom and pan, fill-window mode, remembered travel setting, opening at 100% stopped, and
+  a hidden head marker at the start and end of a job.
+- A `Close Shape` repair for outlines that arrived as separate lines, also available from the
+  right-click menu.
+- Test-pattern improvements: an optional heading and border, fill-only speed/power cells, and
+  speeds capped to the machine.
+- **External Tools → boxes.py**, with attribution and no bundled boxes.py code.
+- An **About BurnCraft** window showing the unofficial fork, source branch, commit and a link to
+  the original project.
+- A PDF user manual, this changelog and a repeatable manual build script.
+
+### Changed
+
+- Canvas fills now draw the real toolpaths at the machine spot width instead of a raster
+  approximation, including edge contours.
+- Nested outlines are treated as holes and duplicate outlines count once; offset fill steps
+  inward from the previous ring instead of re-offsetting the original.
+- SVG text uses installed fonts for generic families such as `sans-serif`, instead of silently
+  dropping text when Arial is missing.
+- Imported designs are framed on the canvas, and curve flattening matches the Preview more
+  closely.
+- The Windows zip, macOS app bundle and source tree now include the user manual; the changelog is
+  part of the source distribution.
+
+### Fixed
+
+- Missing top and bottom edges on the alternating mirrored walls of a boxes.py SVG. Collinear
+  points produced NaN miter joins in the canvas tessellator.
+- Offset-fill freezes on dense or nested artwork.
+- SVG labels disappearing when the generic font family pointed at a missing font.
+- Preview panning, zoom, travel setting and fit-to-job not being remembered or applied.
+- Imported files remaining partly outside the visible canvas.
+
+## [0.1.0] — 2026-10-30
+
+### Added
+
+- First packaged Windows build of the unofficial BurnCraft fork.
+- Design workspace with drawing, node editing, text, path tools, booleans, offset, arrays,
+  nesting and parametric constraints.
+- Layer modes for line, fill, fill + line and image work, with per-layer speed, power, passes,
+  interval, kerf, tabs, lead-ins and overruns.
+- Import and export for BurnCraft projects, SVG, DXF, PDF/Illustrator, LightBurn, RDWorks,
+  LaserPecker, images, EPS/PostScript, HPGL, G-code and Ruida job files.
+- Machine support for Ruida, GRBL, Marlin, Smoothieware, custom G-code, BJJCZ/LMC galvo and
+  LaserPecker LP2 controllers.
+- Toolpath Preview with a time estimate, playback, realistic materials and a camera overlay.
+- Production helpers including the box generator, barcode/QR, variable text, image tracing,
+  PixScan, stencils, inlay, contour cut, rhinestones, lattice and shadow boxes.
+- Run controls, production queue, rotary setup, remote monitoring and GRBL machine settings.
+
+---
+
+The original BurnCraft project is maintained at
+[DnG-Crafts/BurnCraft](https://github.com/DnG-Crafts/BurnCraft). This fork is unofficial and
+offers no warranty; see `LICENSE` and `NOTICE`.

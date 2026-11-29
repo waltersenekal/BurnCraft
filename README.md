@@ -253,12 +253,13 @@ You can also drag files onto the window to import them.
 
 ## Help
 
-The [BurnCraft wiki](../../wiki) is the full user guide:
-
-- [Getting Started](../../wiki/Getting-Started): install, add your laser and run a first job
-- [The Workspace](../../wiki/The-Workspace): every menu, tool and panel
-- [Layers and Cut Settings](../../wiki/Layers-and-Cut-Settings) and [Running Jobs](../../wiki/Running-Jobs)
-- [Keyboard Shortcuts](../../wiki/Keyboard-Shortcuts) and [Troubleshooting and FAQ](../../wiki/Troubleshooting-and-FAQ)
+- **[User manual (PDF)](docs/manual/BurnCraft-User-Manual.pdf)** — the full illustrated guide, included with the Windows zip and the macOS app.
+- **[Changelog](CHANGELOG.md)** — what changed in each version.
+- The [BurnCraft wiki](../../wiki) has additional articles:
+  - [Getting Started](../../wiki/Getting-Started): install, add your laser and run a first job
+  - [The Workspace](../../wiki/The-Workspace): every menu, tool and panel
+  - [Layers and Cut Settings](../../wiki/Layers-and-Cut-Settings) and [Running Jobs](../../wiki/Running-Jobs)
+  - [Keyboard Shortcuts](../../wiki/Keyboard-Shortcuts) and [Troubleshooting and FAQ](../../wiki/Troubleshooting-and-FAQ)
 
 ## Getting started
 
@@ -287,7 +288,7 @@ cargo run -p burncraft --release
 
 The executable ends up at `target/release/burncraft.exe` (Windows) or `target/release/burncraft` (macOS and Linux).
 
-On Windows the exe is self-contained: copy `burncraft.exe` to any 64-bit Windows 10 or 11 PC and run it. Rust, Visual Studio and the Visual C++ Redistributable are not needed there (the C runtime is built in; see `.cargo/config.toml`). If it can't start, it shows why and writes `crash.log` to `%APPDATA%\BurnCraft\data`. If the graphics driver doesn't support DirectX 12 or Vulkan it switches to OpenGL by itself; set `BURNCRAFT_RENDERER=gl` to use OpenGL from the start.
+On Windows the exe is self-contained: copy `burncraft.exe` to any 64-bit Windows 10 or 11 PC and run it. Rust, Visual Studio and the Visual C++ Redistributable are not needed there (the C runtime is built in; see `.cargo/config.toml`). If it can't start, it shows why and writes `crash.log` to `%APPDATA%\BurnCraft\data`. If the graphics driver doesn't support DirectX 12 or Vulkan it switches to OpenGL by itself; set `BURNCRAFT_RENDERER=gl` to use OpenGL from the start. The packaged zip also contains the illustrated PDF user manual and the changelog.
 
 **macOS app:** to get a `BurnCraft.app` you can double-click, keep in Applications and the Dock, and that opens without a Terminal window, run:
 

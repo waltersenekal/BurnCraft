@@ -124,7 +124,10 @@ mkdir -p "$ROOT/dist"
 rm -rf "$STAGE" "$ZIP"
 mkdir -p "$STAGE"
 cp "$EXE" "$STAGE/burncraft.exe"
-cp README.md LICENSE NOTICE "$STAGE/"
+cp README.md CHANGELOG.md LICENSE NOTICE "$STAGE/"
+MANUAL="$ROOT/docs/manual/BurnCraft-User-Manual.pdf"
+[ -f "$MANUAL" ] || die "the user manual is missing: $MANUAL"
+cp "$MANUAL" "$STAGE/BurnCraft-User-Manual.pdf"
 
 # Provenance: which source tree this zip came from, so a downloaded build can be traced back.
 {
@@ -141,6 +144,7 @@ cp README.md LICENSE NOTICE "$STAGE/"
     echo "Rust:    $(rustc --version)"
     echo
     echo "Run burncraft.exe. No installer, Rust, Visual Studio or Visual C++ Redistributable is needed."
+    echo "See BurnCraft-User-Manual.pdf for the illustrated user guide."
 } > "$STAGE/BUILD-INFO.txt"
 
 echo "Packing $NAME.zip..."
@@ -157,4 +161,4 @@ if command -v sha256sum >/dev/null 2>&1; then
 elif command -v shasum >/dev/null 2>&1; then
     echo "SHA-256: $(shasum -a 256 "$ZIP" | cut -d' ' -f1)"
 fi
-echo "Package: $NAME/burncraft.exe, README.md, LICENSE, NOTICE, BUILD-INFO.txt"
+echo "Package: $NAME/burncraft.exe, BurnCraft-User-Manual.pdf, README.md, CHANGELOG.md, LICENSE, NOTICE, BUILD-INFO.txt"
