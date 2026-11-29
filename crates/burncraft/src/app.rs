@@ -151,6 +151,8 @@ pub struct BurnCraftApp {
     pub(crate) cuts_tab: CutsTab,
     pub(crate) laser_tab: LaserTab,
     pub(crate) show_settings: bool,
+    /// The About BurnCraft window is open.
+    pub(crate) show_about: bool,
     pub(crate) show_devices: bool,
     pub(crate) show_rotary: bool,
     /// The Parameters & Constraints window is open.
@@ -266,6 +268,7 @@ impl BurnCraftApp {
             cuts_tab: CutsTab::Layers,
             laser_tab: LaserTab::Laser,
             show_settings: false,
+            show_about: false,
             // A first run has no machine yet: open Devices so the user can add theirs.
             show_devices: !laser_has_machine,
             show_rotary: false,
@@ -1601,10 +1604,24 @@ impl BurnCraftApp {
                     }
                 });
             }).response);
-            // The version, at the far right of the menu bar.
+            bar.push(ui.menu_button("Help", |ui| {
+                if ui.button("About BurnCraft").clicked() {
+                    self.show_about = true;
+                    ui.close();
+                }
+                if ui.button("Help guide").on_hover_text("Open the online BurnCraft manual").clicked() {
+                    crate::external::open_url("https://github.com/DnG-Crafts/BurnCraft/wiki");
+                    ui.close();
+                }
+            }).response);
+            // The version, at the far right of the menu bar. Clicking it opens About.
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.add(egui::Label::new(egui::RichText::new(format!("BurnCraft {}", env!("CARGO_PKG_VERSION"))).weak()))
-                    .on_hover_text("The version of BurnCraft you're running");
+                if ui.add(egui::Label::new(egui::RichText::new(crate::build_info::version_label()).weak()).sense(egui::Sense::click()))
+                    .on_hover_text("About this build: which fork and revision it came from")
+                    .clicked()
+                {
+                    self.show_about = true;
+                }
             });
             switch_menu_on_hover(ui, &bar);
         });
@@ -1656,6 +1673,48 @@ impl BurnCraftApp {
         }
         ui.separator();
         self.command_item(ui, ZoomToSelection);
+    }
+
+    /// Which fork and revision this binary was built from, and where the original code lives.
+    fn about_window(&mut self, ctx: &egui::Context) {
+        use crate::build_info;
+        let mut open = self.show_about;
+        crate::dialogs::centered(ctx, "About BurnCraft")
+            .open(&mut open)
+            .resizable(false)
+            .collapsible(false)
+            .show(ctx, |ui| {
+                ui.heading("BurnCraft");
+                ui.label(format!("Version {}", build_info::VERSION));
+                if build_info::UNOFFICIAL {
+                    ui.colored_label(ui.visuals().warn_fg_color, "Unofficial build");
+                }
+                ui.add_space(6.0);
+                ui.label("Built from the waltersenekal fork:");
+                if ui.link("github.com/waltersenekal/BurnCraft").clicked() {
+                    crate::external::open_url(build_info::FORK_URL);
+                }
+                if build_info::BRANCH == "unknown" || build_info::COMMIT == "unknown" {
+                    ui.label("Branch and commit unavailable in this build.");
+                } else {
+                    ui.horizontal(|ui| {
+                        ui.label("Branch:");
+                        ui.monospace(build_info::BRANCH);
+                        ui.separator();
+                        ui.label("Commit:");
+                        ui.monospace(build_info::COMMIT);
+                    });
+                }
+                ui.separator();
+                ui.label("Original project and code:");
+                if ui.link("github.com/DnG-Crafts/BurnCraft").clicked() {
+                    crate::external::open_url(build_info::ORIGINAL_URL);
+                }
+                ui.add_space(6.0);
+                ui.label("BurnCraft is free software under the GNU GPL v3.0 or later, with no warranty.");
+                ui.label("The waltersenekal fork is not the original project; the link above has the original source.");
+            });
+        self.show_about = open;
     }
 
     /// The Settings window (view and editing preferences).
@@ -2678,6 +2737,7 @@ impl eframe::App for BurnCraftApp {
         self.cut_editor_window(&ctx);
         self.remove_layer_window(&ctx);
         self.settings_window(&ctx);
+        self.about_window(&ctx);
         self.laser.grbl_config_window(&ctx);
         if self.show_rotary {
             let mut open = true;

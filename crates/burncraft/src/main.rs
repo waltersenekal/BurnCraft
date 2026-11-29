@@ -3,6 +3,7 @@
 
 mod app;
 mod art;
+mod build_info;
 mod camera;
 mod canvas;
 mod commands;

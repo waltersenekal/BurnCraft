@@ -27,6 +27,9 @@ It drives **Ruida** DSP controllers (most CO2 lasers), **G-code** machines (GRBL
 > [!TIP]
 > **New to BurnCraft?** The [Help guide](../../wiki) explains every feature step by step, from adding your laser to running your first job.
 
+> [!NOTE]
+> **Unofficial build:** This repository is the [waltersenekal fork](https://github.com/waltersenekal/BurnCraft) of BurnCraft. The original project and code are at [DnG-Crafts/BurnCraft](https://github.com/DnG-Crafts/BurnCraft.git). Builds from this fork show **(unofficial)** beside the version, and **Help → About BurnCraft** shows the branch and commit they were compiled from.
+
 ---
 
 ## Contents
