@@ -273,12 +273,10 @@ struct ImageTexture {
     texture: egui::TextureHandle,
 }
 
-/// Cached inside of a shape on a fill layer: a white mask over its bounds (tinted when drawn),
-/// keyed by the shape's outline.
-struct FillTexture {
+/// Cached fill toolpaths for a layer: what the laser will burn, at the layer's settings.
+struct FillPaths {
     key: u64,
-    bounds: Rect,
-    texture: egui::TextureHandle,
+    paths: Vec<bc_job::JobPath>,
 }
 
 /// Canvas state that persists between frames.
@@ -295,6 +293,11 @@ pub struct Canvas {
     pub smart_guides: bool,
     /// Show images as the laser will burn them.
     pub burn_preview: bool,
+    /// The laser's focused spot width in mm (set from the machine settings each frame).
+    pub spot_mm: f64,
+    /// Fill line spacing from the machine's spot and overlap, when it sets that instead of each
+    /// layer's interval (set from the machine settings each frame).
+    pub fill_interval: Option<f64>,
     pub units: Units,
     /// Sides for new polygons / points for new stars.
     pub polygon_sides: u32,
@@ -322,7 +325,8 @@ pub struct Canvas {
     pending_zoom: Option<Rect>,
     pending_zoom_factor: Option<f32>,
     textures: HashMap<u64, ImageTexture>,
-    fills: HashMap<u64, FillTexture>,
+    /// Fill toolpaths per fill layer (see [`Canvas::draw_layer_fill`]).
+    fills: HashMap<usize, FillPaths>,
     /// Node selected with the node tool: (shape, element index).
     selected_node: Option<(u64, usize)>,
     /// Points other shapes offer for snapping (rebuilt every frame).
@@ -363,6 +367,8 @@ impl Default for Canvas {
             dark_board: false,
             smart_guides: true,
             burn_preview: false,
+            spot_mm: 0.1,
+            fill_interval: None,
             alignments: Vec::new(),
             guides: Vec::new(),
             units: Units::Millimetres,
@@ -856,7 +862,8 @@ impl Canvas {
         let filled = |s: &Shape| {
             !matches!(s.kind, ShapeKind::Image { .. }) && matches!(doc.layers[s.layer].mode, bc_doc::LayerMode::Fill | bc_doc::LayerMode::FillThenLine)
         };
-        self.fills.retain(|id, _| doc.shape(*id).is_some_and(filled));
+        self.fills.retain(|layer, _| doc.layers.get(*layer).is_some_and(|l| matches!(l.mode, bc_doc::LayerMode::Fill | bc_doc::LayerMode::FillThenLine)));
+        let mut shaded = BTreeSet::new();
         for shape in &doc.shapes {
             if !doc.layers[shape.layer].visible {
                 continue;
@@ -868,10 +875,10 @@ impl Canvas {
             }
             // Slow live effects are worked out off this thread; the plain outline shows meanwhile.
             let path = shape.world_path_preview();
-            // Fill: solid in the layer colour. Fill + Line: lighter, so the cut line round it stands out.
-            if filled(shape) {
-                let shade = if doc.layers[shape.layer].mode == bc_doc::LayerMode::Fill { 1.0 } else { 0.45 };
-                self.draw_fill(ui.ctx(), &painter, origin, shape.id, &path, self.layer_color(doc, shape.layer).gamma_multiply(shade * opacity));
+            // Fill: drawn as the laser's fill toolpaths (scan lines or contour rings) at the
+            // machine's spot width, so zooming in shows what will really be burned.
+            if filled(shape) && shaded.insert(shape.layer) {
+                self.draw_layer_fill(ui.ctx(), &painter, origin, doc, shape.layer, opacity);
             }
             let width = if selection.contains(&shape.id) { 2.5 } else { 1.2 };
             let stroke = Stroke::new(width, self.layer_color(doc, shape.layer).gamma_multiply(opacity));
@@ -1739,53 +1746,61 @@ impl Canvas {
         painter.add(egui::Shape::mesh(mesh));
     }
 
-    /// Shades the inside of a shape on a fill layer (even-odd, so holes such as the middle of an
-    /// "o" stay clear, as the laser fills it).
-    fn draw_fill(&mut self, ctx: &egui::Context, painter: &egui::Painter, origin: Pos2, id: u64, path: &BezPath, color: Color32) {
+    /// Draws a fill layer's toolpaths as the laser will burn them: scan lines at the layer's
+    /// interval and angle, or contour rings for offset fill, each drawn at the machine's spot
+    /// width. Outlines nested inside others stay holes, and deeper outlines fill again, as in the
+    /// job. Rebuilt when the layer's settings or shapes change, not every frame.
+    fn draw_layer_fill(&mut self, ctx: &egui::Context, painter: &egui::Painter, origin: Pos2, doc: &Document, layer: usize, opacity: f32) {
         use std::hash::{Hash, Hasher};
+        let settings = &doc.layers[layer];
         let mut h = std::collections::hash_map::DefaultHasher::new();
-        for p in path.elements().iter().flat_map(|el| match *el {
-            PathEl::MoveTo(a) | PathEl::LineTo(a) => vec![a],
-            PathEl::QuadTo(a, b) => vec![a, b],
-            PathEl::CurveTo(a, b, c) => vec![a, b, c],
-            PathEl::ClosePath => vec![Point::new(f64::NAN, 0.0)],
-        }) {
-            (p.x.to_bits(), p.y.to_bits()).hash(&mut h);
-        }
-        let key = h.finish();
-        if self.fills.get(&id).is_none_or(|f| f.key != key) {
-            let Some(bounds) = bc_geom::bounds(path).filter(|b| b.width() > 0.0 && b.height() > 0.0) else {
-                self.fills.remove(&id);
-                return;
-            };
-            // 0.1 mm cells, at most 1024 across: the outline drawn on top keeps the edge sharp.
-            let cell = (bounds.width().max(bounds.height()) / 1024.0).max(0.1);
-            let (cols, rows) = ((bounds.width() / cell).ceil() as usize, (bounds.height() / cell).ceil() as usize);
-            // Only closed outlines are filled; open lines are engraved as strokes.
-            let mut closed = BezPath::new();
-            for sub in path.elements().split_inclusive(|el| matches!(el, PathEl::ClosePath)).flat_map(|run| {
-                // A run is one closed subpath, possibly after open ones; split those off at each MoveTo.
-                let starts: Vec<usize> = run.iter().enumerate().filter(|(_, el)| matches!(el, PathEl::MoveTo(_))).map(|(i, _)| i).collect();
-                starts.iter().enumerate().map(|(k, &s)| &run[s..starts.get(k + 1).copied().unwrap_or(run.len())]).collect::<Vec<_>>()
-            }) {
-                let ends_closed = match (sub.first(), sub.last()) {
-                    (_, Some(PathEl::ClosePath)) => true,
-                    (Some(PathEl::MoveTo(a)), Some(PathEl::LineTo(b) | PathEl::QuadTo(_, b) | PathEl::CurveTo(_, _, b))) => a.distance(*b) < 1e-6,
-                    _ => false,
-                };
-                if ends_closed {
-                    sub.iter().for_each(|el| closed.push(*el));
+        let fill_interval = self.fill_interval.unwrap_or(settings.interval).max(0.01);
+        fill_interval.to_bits().hash(&mut h);
+        settings.scan_angle.to_bits().hash(&mut h);
+        settings.bidirectional.hash(&mut h);
+        settings.cross_hatch.hash(&mut h);
+        settings.offset_fill.hash(&mut h);
+        settings.edge_contours.hash(&mut h);
+        let shapes: Vec<&Shape> = doc.shapes.iter().filter(|s| s.layer == layer && !matches!(s.kind, ShapeKind::Image { .. })).collect();
+        for shape in &shapes {
+            for el in shape.world_path_preview().elements() {
+                match *el {
+                    PathEl::MoveTo(a) | PathEl::LineTo(a) => (a.x.to_bits(), a.y.to_bits()).hash(&mut h),
+                    PathEl::QuadTo(a, b) => {
+                        (a.x.to_bits(), a.y.to_bits()).hash(&mut h);
+                        (b.x.to_bits(), b.y.to_bits()).hash(&mut h);
+                    }
+                    PathEl::CurveTo(a, b, c) => {
+                        (a.x.to_bits(), a.y.to_bits()).hash(&mut h);
+                        (b.x.to_bits(), b.y.to_bits()).hash(&mut h);
+                        (c.x.to_bits(), c.y.to_bits()).hash(&mut h);
+                    }
+                    PathEl::ClosePath => 1u8.hash(&mut h),
                 }
             }
-            let mask = bc_geom::scanline_mask(&closed, bounds, cols, rows);
-            let rgba: Vec<u8> = mask.iter().flat_map(|&inside| if inside { [255; 4] } else { [0; 4] }).collect();
-            let image = egui::ColorImage::from_rgba_unmultiplied([cols, rows], &rgba);
-            let texture = ctx.load_texture(format!("fill-{id}"), image, egui::TextureOptions::LINEAR);
-            self.fills.insert(id, FillTexture { key, bounds, texture });
         }
-        let f = &self.fills[&id];
-        let screen = egui::Rect::from_two_pos(self.view.to_screen(origin, Point::new(f.bounds.x0, f.bounds.y0)), self.view.to_screen(origin, Point::new(f.bounds.x1, f.bounds.y1)));
-        painter.image(f.texture.id(), screen, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), color);
+        let key = h.finish();
+        let stale = self.fills.get(&layer).is_none_or(|f| f.key != key);
+        // While the pointer is down (a shape being dragged, say) the old fill stays until release:
+        // working out a busy layer's toolpaths again on every frame would make the drag crawl.
+        let busy = ctx.input(|i| i.pointer.any_down());
+        if stale && (!self.fills.contains_key(&layer) || !busy) {
+            let mut fill_settings = settings.clone();
+            fill_settings.interval = fill_interval;
+            let paths = bc_job::fill_paths(&shapes, &fill_settings);
+            self.fills.insert(layer, FillPaths { key, paths });
+        }
+        let Some(fill) = self.fills.get(&layer) else { return };
+        let shade = if settings.mode == bc_doc::LayerMode::Fill { 1.0 } else { 0.45 };
+        let color = self.layer_color(doc, layer).gamma_multiply(shade * opacity);
+        // A hairline at least, so a tiny spot still shows when zoomed out; at a real zoom it is
+        // the width the laser will leave.
+        let width = (self.spot_mm.max(0.0) * self.view.zoom as f64).max(0.75) as f32;
+        let stroke = Stroke::new(width, color);
+        for path in fill.paths.iter().filter(|p| !p.is_off() && p.points.len() >= 2) {
+            let points: Vec<Pos2> = path.points.iter().map(|p| self.view.to_screen(origin, *p)).collect();
+            painter.add(egui::Shape::line(points, stroke));
+        }
     }
 
     /// The Shape Builder's areas: each outlined, and those under the pointer (or its drag) drawn

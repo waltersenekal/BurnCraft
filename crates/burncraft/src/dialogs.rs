@@ -771,8 +771,17 @@ pub struct MaterialTest {
     pub labels: bool,
     pub label_power: f64,
     pub label_speed: f64,
+    /// A heading burned above the test pattern.
+    pub heading: bool,
+    pub heading_text: String,
+    /// A line border round the whole test pattern.
+    pub border: bool,
     /// How speeds are shown (the selected machine's units); set by the app each frame.
     pub speed: crate::units::Speed,
+    /// The machine's fastest speed (mm/s) when it reports one; speed settings stop there.
+    pub max_speed: Option<f64>,
+    /// Fill spacing from the machine's spot and overlap, when it sets that instead of an interval.
+    pub fill_interval: Option<f64>,
 }
 
 impl Default for MaterialTest {
@@ -805,7 +814,12 @@ impl Default for MaterialTest {
             labels: true,
             label_power: 15.0,
             label_speed: 200.0,
+            heading: false,
+            heading_text: "Speed & power test".into(),
+            border: false,
             speed: Default::default(),
+            max_speed: None,
+            fill_interval: None,
         }
     }
 }

@@ -1037,7 +1037,19 @@ impl BurnCraftApp {
         if only.is_some_and(|s| s.is_empty()) {
             return Err("\"Cut selected only\" is on, but nothing is selected.".into());
         }
-        Ok(bc_job::build(&self.evaluated_doc()?, only, self.laser.build_options()))
+        let mut job = bc_job::build(&self.evaluated_doc()?, only, self.laser.build_options());
+        self.cap_job_speed(&mut job);
+        Ok(job)
+    }
+
+    /// Keeps every layer at or below the fastest speed the machine reports.
+    /// TODO(ux): say so (and let the user choose) instead of quietly lowering a layer's speed;
+    /// the controls already stop speeds being set higher, this covers values set before connecting.
+    fn cap_job_speed(&self, job: &mut bc_job::Job) {
+        let Some(max) = self.laser.max_speed() else { return };
+        for layer in &mut job.layers {
+            layer.settings.speed = layer.settings.speed.min(max);
+        }
     }
 
     /// Outlines items found by the camera as rectangles on tool layer Tool1 (jig slots), selected.
@@ -1161,7 +1173,11 @@ impl BurnCraftApp {
                 let item = &self.queue.items[i];
                 let title = format!("Burn {} (copy {} of {})?\n\nLoad the material first.", item.name, item.done + 1, item.copies);
                 let job = match self.evaluate(&item.doc) {
-                    Ok(doc) => bc_job::build(&doc, None, self.laser.build_options()),
+                    Ok(doc) => {
+                        let mut job = bc_job::build(&doc, None, self.laser.build_options());
+                        self.cap_job_speed(&mut job);
+                        job
+                    }
                     Err(e) => return self.error(e),
                 };
                 if job.is_empty() {
@@ -1976,6 +1992,8 @@ impl BurnCraftApp {
             Dialog::MaterialTest(t) => {
                 let bed = self.doc.bed_size;
                 t.speed = self.laser.speed(self.prefs.units);
+                t.max_speed = self.laser.max_speed();
+                t.fill_interval = self.laser.settings.fill_interval();
                 match t.ui(ctx, self.laser.device.connected) {
                     Some(TestAction::Preview) => self.preview = Some(Preview::new(t.job(&self.fonts), "material test".into(), self.laser.settings.rapid_speed, self.prefs.preview_show_travel)),
                     Some(TestAction::Frame) => {
@@ -2571,6 +2589,8 @@ impl eframe::App for BurnCraftApp {
         self.canvas.show_rulers = self.prefs.show_rulers;
         self.canvas.smart_guides = self.prefs.smart_guides;
         self.canvas.burn_preview = self.prefs.burn_preview;
+        self.canvas.spot_mm = self.laser.settings.spot_size;
+        self.canvas.fill_interval = self.laser.settings.fill_interval();
         self.canvas.units = self.prefs.units;
         self.canvas.y_up = self.prefs.y_up;
         self.canvas.allow_move = self.prefs.allow_move;

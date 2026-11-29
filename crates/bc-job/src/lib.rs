@@ -17,7 +17,7 @@ mod line;
 mod raster;
 pub mod render;
 
-pub use raster::{adjustments, auto_threshold, burn_preview, dither_image, photo_lines, scanlines, trace_image, trace_image_with, TraceKind, TraceSettings};
+pub use raster::{adjustments, auto_threshold, burn_preview, dither_image, fill_paths, photo_lines, scanlines, trace_image, trace_image_with, TraceKind, TraceSettings};
 
 use bc_doc::{DitherMode, Document, Layer, LayerMode, Shape, ShapeKind};
 use bc_geom::Point;
@@ -162,15 +162,18 @@ pub struct JobStats {
 }
 
 /// What the target controller can do, which changes how some layers are built.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BuildOptions {
     /// The controller can vary power along a line (grayscale images).
     pub grayscale: bool,
+    /// Fill line spacing (mm) to use instead of each layer's interval, when the machine sets it
+    /// from its spot size and overlap. `None` uses the layer's own interval.
+    pub fill_interval: Option<f64>,
 }
 
 impl Default for BuildOptions {
     fn default() -> Self {
-        Self { grayscale: true }
+        Self { grayscale: true, fill_interval: None }
     }
 }
 
@@ -355,7 +358,15 @@ fn open_vectors(shapes: &[&Shape]) -> usize {
 /// Builds the job. With `only` set, just those shapes are output ("cut selected").
 pub fn build(doc: &Document, only: Option<&BTreeSet<u64>>, options: BuildOptions) -> Job {
     let mut job = Job::default();
-    for (index, settings) in doc.layers.iter().enumerate() {
+    for (index, layer) in doc.layers.iter().enumerate() {
+        let mut settings = layer.clone();
+        // The machine can set fill spacing from its spot size and overlap instead of the
+        // layer's own interval.
+        if matches!(settings.mode, LayerMode::Fill | LayerMode::FillThenLine)
+            && let Some(interval) = options.fill_interval
+        {
+            settings.interval = interval.max(0.01);
+        }
         let shapes: Vec<_> = doc.shapes.iter().filter(|s| s.layer == index && only.is_none_or(|sel| sel.contains(&s.id))).collect();
         // Tool layers (Tool1, Tool2) are guides only and never cut.
         if shapes.is_empty() || bc_doc::is_tool_layer(index) {
@@ -368,15 +379,15 @@ pub fn build(doc: &Document, only: Option<&BTreeSet<u64>>, options: BuildOptions
         let (images, vectors): (Vec<&Shape>, Vec<&Shape>) = shapes.into_iter().partition(|s| matches!(s.kind, ShapeKind::Image { .. }));
         let mut paths: Vec<JobPath> = Vec::new();
         match settings.mode {
-            LayerMode::Line => paths = line::perforate(line::line_paths(&vectors, settings), settings),
+            LayerMode::Line => paths = line::perforate(line::line_paths(&vectors, &settings), &settings),
             LayerMode::Fill | LayerMode::FillThenLine => {
-                paths = raster::fill_paths(&vectors, settings);
+                paths = raster::fill_paths(&vectors, &settings);
                 // A shape that isn't closed has no inside to fill: say so rather than leave the
                 // user wondering why a Fill layer shows nothing (or fills only some of it).
                 let open = open_vectors(&vectors);
                 if open > 0 {
                     let note = if settings.mode == LayerMode::Fill {
-                        format!("{open} open shape(s) have no inside to fill, so they aren't engraved: join or close them (Tools > Auto-Join, Close Paths), or put them on a Line layer")
+                        format!("{open} open shape(s) have no inside to fill, so they aren't engraved: join or close them with Close Shape (right-click, or Tools > Close Shape), or put them on a Line layer")
                     } else {
                         format!("{open} open shape(s) have no inside to fill; only their outlines are cut")
                     };
@@ -386,10 +397,10 @@ pub fn build(doc: &Document, only: Option<&BTreeSet<u64>>, options: BuildOptions
                 if settings.mode == LayerMode::Fill {
                     let strokes: Vec<&Shape> = vectors.iter().copied().filter(|s| matches!(s.kind, ShapeKind::Text { .. }) && !s.is_closed()).collect();
                     if !strokes.is_empty() {
-                        paths.extend(line::line_paths(&strokes, settings));
+                        paths.extend(line::line_paths(&strokes, &settings));
                     }
                 } else {
-                    paths.extend(line::perforate(line::line_paths(&vectors, settings), settings));
+                    paths.extend(line::perforate(line::line_paths(&vectors, &settings), &settings));
                 }
             }
             LayerMode::Image => {
