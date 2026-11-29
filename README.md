@@ -263,7 +263,7 @@ You can also drag files onto the window to import them.
 
 ## Getting started
 
-BurnCraft is currently built from source. It runs on **Windows** 10 and 11, **macOS** and **Linux** (tested on Ubuntu 22.04).
+Prebuilt packages for **Windows** 10 and 11, **macOS** (universal) and **Linux** are published on the [Releases page](../../releases/latest). The source also builds on all three platforms; the Linux build is tested on Ubuntu 22.04.
 
 ### Requirements
 
@@ -449,6 +449,14 @@ The app icon is drawn in code by [`crates/burncraft/build.rs`](crates/burncraft/
 
 Contributions are welcome. Please run the tests and clippy before opening a pull request, and say which hardware (if any) you tested on.
 
+### Releases
+
+Pull requests to `main` build Windows, macOS and Linux packages on GitHub Actions. Merging to
+`main` bumps the patch version, rebuilds the PDF manual and publishes a GitHub release. Public
+repositories use the standard GitHub-hosted runners for free. See
+[`docs/RELEASING.md`](docs/RELEASING.md) for the workflow, version rules and the branch-protection
+settings.
+
 ## Roadmap
 
 - [ ] Hardware validation of Ruida over USB, the G-code and galvo drivers, and the camera overlay
@@ -462,7 +470,7 @@ Contributions are welcome. Please run the tests and clippy before opening a pull
 - [x] Warp/deform tools
 - [ ] Print-and-cut
 - [ ] Galvo hatch fills, lens correction files and rotary
-- [ ] Prebuilt downloads for Windows, macOS and Linux
+- [x] Prebuilt downloads for Windows, macOS and Linux
 - [ ] More controllers (Trocen, TopWisdom, EZCad3, BSL), if their protocols become publicly documented
 
 ## Safety

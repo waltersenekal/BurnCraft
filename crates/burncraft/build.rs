@@ -19,6 +19,7 @@ const DESKTOP_SIZES: [u32; 7] = [16, 24, 32, 48, 64, 128, 256];
 /// The branch, commit and remote of the source this binary is built from. They feed the About
 /// window, so a build says exactly which fork and revision it came from.
 fn build_identity() {
+    println!("cargo:rerun-if-env-changed=BURNCRAFT_BUILD_BRANCH");
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let git = |args: &[&str]| -> Option<String> {
         let output = Command::new("git").arg("-C").arg(&root).args(args).output().ok()?;
@@ -28,7 +29,11 @@ fn build_identity() {
         let text = String::from_utf8_lossy(&output.stdout).trim().to_owned();
         (!text.is_empty()).then_some(text)
     };
-    let branch = git(&["rev-parse", "--abbrev-ref", "HEAD"]).unwrap_or_else(|| "unknown".into());
+    let branch = std::env::var("BURNCRAFT_BUILD_BRANCH")
+        .ok()
+        .filter(|branch| !branch.trim().is_empty())
+        .or_else(|| git(&["rev-parse", "--abbrev-ref", "HEAD"]))
+        .unwrap_or_else(|| "unknown".into());
     let mut commit = git(&["rev-parse", "--short", "HEAD"]).unwrap_or_else(|| "unknown".into());
     if git(&["status", "--porcelain"]).is_some_and(|changes| !changes.is_empty()) {
         commit.push_str("+dirty");

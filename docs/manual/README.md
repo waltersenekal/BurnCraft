@@ -35,6 +35,6 @@ matching image in `assets/` and the figure in `manual.html`.
 
 ## Versioning
 
-The manual describes **0.2.1** of the unofficial waltersenekal fork. Update the cover, the title
-and the changes appendix when the version changes. The exact build branch and commit are shown by
-**Help → About BurnCraft** in the app.
+The manual uses `{{VERSION}}` in its HTML and CSS. `scripts/build-manual.sh` fills it from the
+workspace version in `Cargo.toml`, so the cover and page header follow the current release. The
+exact build branch and commit are shown by **Help → About BurnCraft** in the app.

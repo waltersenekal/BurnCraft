@@ -11,3 +11,6 @@ dist/
 test_files/
 
 ws_notes.txt
+
+__pycache__/
+*.pyc

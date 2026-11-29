@@ -1,0 +1,144 @@
+name: Build release artifacts
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref or commit to build
+        required: true
+        type: string
+      version:
+        description: Expected Cargo workspace version
+        required: true
+        type: string
+      branch:
+        description: Branch name to report in the build
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x86_64
+            os: ubuntu-22.04
+            platform: linux
+            artifact: burncraft-linux-x86_64
+          - name: Windows x86_64
+            os: windows-2022
+            platform: windows
+            artifact: burncraft-windows-x86_64
+          - name: macOS universal
+            os: macos-14
+            platform: macos
+            artifact: burncraft-macos-universal
+    env:
+      CARGO_TERM_COLOR: always
+      BURNCRAFT_BUILD_BRANCH: ${{ inputs.branch }}
+      SOURCE_BRANCH: ${{ inputs.branch }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Linux build dependencies
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential pkg-config nasm \
+            libudev-dev libclang-dev libv4l-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+            libx11-dev libxcb1-dev
+
+      - name: Install NASM (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: choco install nasm --yes --no-progress
+
+      - name: Install NASM (macOS)
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: brew list nasm >/dev/null 2>&1 || brew install nasm
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ${{ matrix.artifact }}
+
+      - name: Verify version
+        shell: bash
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          if [ "$version" != "${{ inputs.version }}" ]; then
+            echo "::error::Cargo.toml says $version, expected ${{ inputs.version }}"
+            exit 1
+          fi
+
+      - name: Run tests (Linux)
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: cargo test --workspace --locked
+
+      - name: Build (Linux and Windows)
+        if: matrix.platform != 'macos'
+        shell: bash
+        run: cargo build --release -p burncraft --locked
+
+      - name: Build universal macOS app
+        if: matrix.platform == 'macos'
+        shell: bash
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          cargo build --release -p burncraft --locked --target aarch64-apple-darwin
+          cargo build --release -p burncraft --locked --target x86_64-apple-darwin
+          mkdir -p target/release
+          lipo -create \
+            target/aarch64-apple-darwin/release/burncraft \
+            target/x86_64-apple-darwin/release/burncraft \
+            -output target/release/burncraft-universal
+          BINARY=target/release/burncraft-universal sh scripts/macos-app.sh
+
+      - name: Package release
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ "${{ matrix.platform }}" = "macos" ]; then
+            python scripts/package.py --platform macos --version "$VERSION" --app target/release/BurnCraft.app
+          elif [ "${{ matrix.platform }}" = "windows" ]; then
+            python scripts/package.py --platform windows --version "$VERSION" --binary target/release/burncraft.exe
+          else
+            python scripts/package.py --platform linux --version "$VERSION" --binary target/release/burncraft
+          fi
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7

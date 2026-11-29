@@ -1,0 +1,141 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      part:
+        description: Which version part to bump
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Bump version and rebuild manual
+    runs-on: ubuntu-22.04
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message || '', '[skip release]')
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      sha: ${{ steps.release.outputs.sha }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install manual dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libfontconfig1
+          python -m venv "$RUNNER_TEMP/manual-venv"
+          "$RUNNER_TEMP/manual-venv/bin/pip" install -r docs/manual/requirements.txt
+
+      - name: Bump version, build manual, commit and tag
+        id: release
+        shell: bash
+        env:
+          BUMP: ${{ github.event_name == 'workflow_dispatch' && inputs.part || 'patch' }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          subject=$(git log -1 --format=%s)
+          resume=false
+          if [[ "$subject" == chore\(release\):* ]]; then
+            if [ "${{ github.run_attempt }}" -gt 1 ] || [[ "$subject" == *"[skip ci]"* ]]; then
+              resume=true
+            fi
+          fi
+
+          if [ "$resume" = true ]; then
+            version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+            echo "Resuming release $version from the existing release commit."
+            if ! git rev-parse "v$version" >/dev/null 2>&1; then
+              git tag "v$version"
+              git push origin "v$version"
+            fi
+          else
+            version=$(python3 scripts/bump_version.py "$BUMP")
+            echo "Bumping to $version."
+            WEASYPRINT="$RUNNER_TEMP/manual-venv/bin/weasyprint" sh scripts/build-manual.sh
+            git add Cargo.toml Cargo.lock CHANGELOG.md docs/manual/BurnCraft-User-Manual.pdf
+            git commit -m "chore(release): v$version [skip ci]"
+            git tag "v$version"
+            git push origin HEAD:main
+            git push origin "v$version"
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ needs.prepare.outputs.version }}
+    needs: prepare
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ needs.prepare.outputs.sha }}
+      version: ${{ needs.prepare.outputs.version }}
+      branch: main
+
+  release:
+    name: Publish GitHub release
+    needs: [prepare, build]
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: burncraft-*
+          merge-multiple: true
+
+      - name: Make checksums
+        shell: bash
+        run: |
+          cd artifacts
+          sha256sum * > SHA256SUMS.txt
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.prepare.outputs.version }}
+          name: BurnCraft ${{ needs.prepare.outputs.version }}
+          body: |
+            **Unofficial build from the waltersenekal fork.**
+
+            Automated release for BurnCraft ${{ needs.prepare.outputs.version }}.
+
+            - **Windows:** `BurnCraft-*-windows-x86_64.zip`
+            - **macOS:** `BurnCraft-*-macos-universal.zip` (Apple silicon and Intel)
+            - **Linux:** `BurnCraft-*-linux-x86_64.tar.gz`
+
+            Each archive includes the illustrated PDF user manual, README, changelog, licence and
+            build information. The exact branch and commit are in **Help → About BurnCraft**.
+
+            Full changelog: https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md
+
+            Linux packages are built on Ubuntu 22.04. The macOS app is ad-hoc signed, and the
+            Windows executable is not code-signed; both systems may ask for confirmation on first
+            launch.
+          files: artifacts/*
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false
