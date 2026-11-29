@@ -681,6 +681,11 @@ impl BurnCraftApp {
             let to = Point::new((w - b.width()) / 2.0, (h - b.height()) / 2.0);
             edit::move_to(&mut self.doc, ids, to);
         }
+        // Show what was just imported: the Preview fits the job, and so should the canvas, or a
+        // large import can look partly missing at the edge of the current view.
+        if let Some(imported) = self.doc.bounds_of(ids.iter().copied()) {
+            self.canvas.zoom_to(imported.inflate(10.0, 10.0));
+        }
     }
 
     /// The size (mm) a picture is placed at: 150 DPI, at most 200 mm on its long side, and
