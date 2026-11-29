@@ -12,7 +12,9 @@ const MM_PER_PX: f64 = 25.4 / 96.0;
 
 /// Imports an SVG. Text is converted to outlines using `fonts` (system fonts).
 pub fn import(data: &[u8], fonts: Arc<usvg::fontdb::Database>) -> Result<ImportResult, String> {
-    let options = usvg::Options { fontdb: fonts, ..Default::default() };
+    // Use an installed family for text that names none, instead of usvg's default (often missing).
+    let font_family = fonts.family_name(&usvg::fontdb::Family::SansSerif).to_string();
+    let options = usvg::Options { fontdb: fonts, font_family, ..Default::default() };
     let tree = usvg::Tree::from_data(data, &options).map_err(|e| e.to_string())?;
     let mut result = ImportResult::default();
     walk(tree.root(), &mut result);

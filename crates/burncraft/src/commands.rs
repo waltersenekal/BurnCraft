@@ -90,6 +90,7 @@ pub enum Command {
     Boolean(BooleanOp),
     BreakApart,
     ClosePaths,
+    CloseShape,
     ReversePath,
     AutoJoin,
     TraceImage,
@@ -224,6 +225,7 @@ impl Command {
             .into(),
             BreakApart => "Break Apart".into(),
             ClosePaths => "Close Paths".into(),
+            CloseShape => "Close Shape".into(),
             ReversePath => "Reverse Direction".into(),
             AutoJoin => "Auto-Join".into(),
             TraceImage => "Trace Image…".into(),
@@ -312,6 +314,7 @@ impl BurnCraftApp {
             SplitText => self.selection.iter().filter_map(|id| self.doc.shape(*id)).any(|s| matches!(s.kind, ShapeKind::Text { .. }) && !s.locked),
             Cut | Copy | Duplicate | Delete | Lock | Unlock | ConvertToPath | Mirror(_) | Rotate(_) | MoveToBedCenter | Order(_) | GridArray | CircularArray | Nest | Offset
             | BreakApart | ClosePaths | ReversePath | ReverseCutDirection | ResetCutStart | ZoomToSelection | Ungroup | RoundCorners => n > 0,
+            CloseShape => self.selection.iter().filter_map(|id| self.doc.shape(*id)).any(|s| !s.locked && matches!(s.kind, ShapeKind::Path(_)) && !s.is_closed()),
             Paste | PasteInPlace => !self.clipboard.is_empty(),
             ExportSvg | ExportDxf | SelectAll | InvertSelection | DeleteDuplicates | CheckDesign | CutBox | SelectOpenShapes | SelectCurrentLayer => !self.doc.shapes.is_empty(),
             Group | Boolean(_) | AutoJoin => n > 1,
@@ -541,6 +544,48 @@ impl BurnCraftApp {
                 self.checkpoint_named(&label);
                 let n = edit::close_paths(&mut self.doc, &self.selection, 1.0);
                 self.status = format!("Closed {n} path(s) (ends within 1 mm)");
+            }
+            CloseShape => {
+                // One line: repair the whole outline it belongs to, the way double-click selects it.
+                if self.selection.len() == 1
+                    && let Some(&id) = self.selection.iter().next()
+                    && self.doc.shape(id).is_some_and(|s| matches!(s.kind, ShapeKind::Path(_)) && !s.is_closed() && !s.locked)
+                    && let Some(layer) = self.doc.shape(id).map(|s| s.layer)
+                {
+                    // Stay on this line's layer: joining must not quietly move shapes between layers.
+                    let run: BTreeSet<u64> = bc_doc::outline::connected(&self.doc, id, 1.0)
+                        .into_iter()
+                        .filter(|other| self.doc.shape(*other).is_some_and(|s| s.layer == layer))
+                        .collect();
+                    if run.len() > 1 {
+                        self.selection = run;
+                    }
+                }
+                let open_before = self.selection.iter().filter_map(|id| self.doc.shape(*id)).filter(|s| !s.is_closed()).count();
+                if open_before == 0 {
+                    self.status = "Close Shape: the selection is already closed".into();
+                    return;
+                }
+                self.checkpoint_named(&label);
+                let (sel, merged, closed) = edit::close_shape(&mut self.doc, &self.selection, 1.0);
+                self.selection = sel;
+                let open = self.selection.iter().filter_map(|id| self.doc.shape(*id)).filter(|s| !s.is_closed()).count();
+                self.status = if merged == 0 && closed == 0 {
+                    "Close Shape: the open lines don't meet, so the shape can't be closed. Drag the ends together, or select the other lines that complete it".into()
+                } else {
+                    let mut what = Vec::new();
+                    if merged > 0 {
+                        what.push(format!("joined {merged} line(s)"));
+                    }
+                    if closed > 0 {
+                        what.push(format!("closed {closed} outline(s)"));
+                    }
+                    let mut status = format!("Close Shape: {}", what.join(", "));
+                    if open > 0 {
+                        status += &format!("; {open} shape(s) still open");
+                    }
+                    status
+                };
             }
             ReversePath => self.edit_named(&label, |doc, sel| edit::reverse(doc, sel)),
             AutoJoin => {

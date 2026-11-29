@@ -7,3 +7,10 @@ dist/
 
 # Personal editor settings. The shared launch/tasks/extensions files are committed.
 .vscode/settings.json
+
+test_files/
+
+ws_notes.txt
+
+__pycache__/
+*.pyc

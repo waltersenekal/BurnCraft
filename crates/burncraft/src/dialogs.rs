@@ -757,7 +757,6 @@ pub struct MaterialTest {
     pub test_speed: f64,
     pub origin_x: f64,
     pub origin_y: f64,
-    pub fill: bool,
     pub power_min: f64,
     pub power_max: f64,
     pub rows: usize,
@@ -771,8 +770,17 @@ pub struct MaterialTest {
     pub labels: bool,
     pub label_power: f64,
     pub label_speed: f64,
+    /// A heading burned above the test pattern.
+    pub heading: bool,
+    pub heading_text: String,
+    /// A line border round the whole test pattern.
+    pub border: bool,
     /// How speeds are shown (the selected machine's units); set by the app each frame.
     pub speed: crate::units::Speed,
+    /// The machine's fastest speed (mm/s) when it reports one; speed settings stop there.
+    pub max_speed: Option<f64>,
+    /// Fill spacing from the machine's spot and overlap, when it sets that instead of an interval.
+    pub fill_interval: Option<f64>,
 }
 
 impl Default for MaterialTest {
@@ -791,7 +799,6 @@ impl Default for MaterialTest {
             test_speed: 100.0,
             origin_x: 10.0,
             origin_y: 10.0,
-            fill: true,
             power_min: 10.0,
             power_max: 60.0,
             rows: 5,
@@ -805,7 +812,12 @@ impl Default for MaterialTest {
             labels: true,
             label_power: 15.0,
             label_speed: 200.0,
+            heading: false,
+            heading_text: "Speed & power test".into(),
+            border: false,
             speed: Default::default(),
+            max_speed: None,
+            fill_interval: None,
         }
     }
 }
@@ -916,8 +928,12 @@ impl MaterialTest {
 
     /// Builds the test grid as a job: one layer per cell (power by row, speed by column), plus labels.
     fn grid_job(&self, fonts: &FontLibrary) -> Job {
+        let heading_text = self.heading_text.trim();
+        let heading_space = if self.heading && !heading_text.is_empty() { 8.0 } else { 0.0 };
         let label_margin = if self.labels { 14.0 } else { 0.0 };
-        let (x0, y0) = (self.origin_x + label_margin, self.origin_y + if self.labels { 8.0 } else { 0.0 });
+        let top = self.origin_y + heading_space;
+        let (x0, y0) = (self.origin_x + label_margin, top + if self.labels { 8.0 } else { 0.0 });
+        let interval = self.fill_interval.unwrap_or(self.interval).max(0.01);
         let mut job = Job::default();
         let mut cell_index = 0;
         for r in 0..self.rows.max(1) {
@@ -932,56 +948,76 @@ impl MaterialTest {
                 settings.min_power = power;
                 settings.max_power = power;
                 settings.passes = self.passes;
-                settings.interval = self.interval;
-                settings.mode = if self.fill { LayerMode::Fill } else { LayerMode::Line };
-                let paths: Vec<JobPath> = if self.fill {
-                    bc_job::scanlines(&[ring], self.interval.max(0.01), true).into_iter().map(JobPath::burn).collect()
-                } else {
-                    let mut closed = ring.clone();
-                    closed.push(ring[0]);
-                    vec![JobPath::burn(closed)]
-                };
+                settings.interval = interval;
+                settings.mode = LayerMode::Fill;
+                // Only fill: an outline pass would burn at another speed, so the square would no
+                // longer show just the speed and power being tested.
+                let paths: Vec<JobPath> = bc_job::scanlines(&[ring], interval, true).into_iter().map(JobPath::burn).collect();
                 let paths = (0..self.passes.max(1)).flat_map(|_| paths.iter().cloned()).collect();
                 job.layers.push(JobLayer { index: cell_index % bc_doc::CUT_LAYER_COUNT, settings, paths });
                 cell_index += 1;
             }
         }
-        if self.labels {
-            let family = fonts.default_family();
-            let mut paths = Vec::new();
-            let mut label = |text: &str, centre: Point| {
-                if let Some(outline) = fonts.outline(text, &family, 2.5, false, false, &bc_doc::TextStyle::default()) {
-                    let placed = bc_geom::Affine::translate(centre.to_vec2()) * outline;
-                    for mut line in bc_geom::flatten(&placed, 0.02) {
-                        if line.closed {
-                            line.points.push(line.points[0]);
-                        }
-                        paths.push(JobPath::burn(line.points));
+        // Labels, the heading and the border are marks, burned on one low-power line layer.
+        let family = fonts.default_family();
+        let mut marks = Vec::new();
+        let mut label = |text: &str, centre: Point, size: f64| {
+            if let Some(outline) = fonts.outline(text, &family, size, false, false, &bc_doc::TextStyle::default()) {
+                let placed = bc_geom::Affine::translate(centre.to_vec2()) * outline;
+                for mut line in bc_geom::flatten(&placed, 0.02) {
+                    if line.closed {
+                        line.points.push(line.points[0]);
                     }
+                    marks.push(JobPath::burn(line.points));
                 }
-            };
+            }
+        };
+        if self.labels {
             for r in 0..self.rows.max(1) {
                 let y = y0 + r as f64 * (self.cell + self.gap) + self.cell / 2.0;
-                label(&format!("{:.0}%", lerp(self.power_min, self.power_max, r, self.rows)), Point::new(self.origin_x + label_margin / 2.0, y));
+                label(&format!("{:.0}%", lerp(self.power_min, self.power_max, r, self.rows)), Point::new(self.origin_x + label_margin / 2.0, y), 2.5);
             }
             for c in 0..self.columns.max(1) {
                 let x = x0 + c as f64 * (self.cell + self.gap) + self.cell / 2.0;
-                label(&self.speed.number(lerp(self.speed_min, self.speed_max, c, self.columns)), Point::new(x, self.origin_y + 4.0));
+                label(&self.speed.number(lerp(self.speed_min, self.speed_max, c, self.columns)), Point::new(x, top + 4.0), 2.5);
             }
+        }
+        if heading_space > 0.0 {
+            let width = (self.columns.max(1) - 1) as f64 * (self.cell + self.gap) + self.cell;
+            label(heading_text, Point::new(x0 + width / 2.0, self.origin_y + heading_space / 2.0), 5.0);
+        }
+        if self.border {
+            // Round everything the test draws, cells and marks alike.
+            let mut min = Point::new(f64::INFINITY, f64::INFINITY);
+            let mut max = Point::new(f64::NEG_INFINITY, f64::NEG_INFINITY);
+            for p in job.layers.iter().flat_map(|l| l.paths.iter()).flat_map(|p| p.points.iter()).chain(marks.iter().flat_map(|p| p.points.iter())) {
+                min.x = min.x.min(p.x);
+                min.y = min.y.min(p.y);
+                max.x = max.x.max(p.x);
+                max.y = max.y.max(p.y);
+            }
+            if min.x.is_finite() {
+                let m = 3.0;
+                let (a, b) = (Point::new(min.x - m, min.y - m), Point::new(max.x + m, max.y + m));
+                marks.push(JobPath::burn(vec![a, Point::new(b.x, a.y), b, Point::new(a.x, b.y), a]));
+            }
+        }
+        if !marks.is_empty() {
             let mut settings = Layer::new(0);
             settings.name = "Labels".into();
             settings.speed = self.label_speed;
             settings.min_power = self.label_power;
             settings.max_power = self.label_power;
-            if !paths.is_empty() {
-                job.layers.push(JobLayer { index: 0, settings, paths });
-            }
+            settings.mode = LayerMode::Line;
+            job.layers.push(JobLayer { index: 0, settings, paths: marks });
         }
         job
     }
 
     /// Settings for the interval, focus and kerf tests.
     fn other_test_ui(&mut self, ui: &mut egui::Ui) {
+        let max = self.max_speed.unwrap_or(2000.0).max(1.0);
+        self.test_speed = self.test_speed.min(max);
         let mm = |ui: &mut egui::Ui, v: &mut f64, range: std::ops::RangeInclusive<f64>| ui.add(egui::DragValue::new(v).range(range).speed(0.1).suffix(" mm"));
         ui.weak(match self.kind {
             TestKind::Interval => "Fills squares at different line intervals: pick the coarsest that still looks solid.",
@@ -1024,8 +1060,11 @@ impl MaterialTest {
             ui.label("Power / speed");
             ui.horizontal(|ui| {
                 ui.add(egui::DragValue::new(&mut self.test_power).range(0.0..=100.0).suffix(" %"));
-                ui.add(self.speed.edit(&mut self.test_speed, 1.0..=2000.0));
+                ui.add(self.speed.edit(&mut self.test_speed, 1.0..=max));
             });
+            if self.max_speed.is_some() {
+                ui.weak(format!("Speed is limited to the machine's max rate ({})", self.speed.format(max)));
+            }
             ui.end_row();
             ui.label("Position");
             ui.horizontal(|ui| {
@@ -1059,6 +1098,10 @@ impl MaterialTest {
                 });
                 return;
             }
+            let max = self.max_speed.unwrap_or(2000.0).max(1.0);
+            self.speed_min = self.speed_min.min(max);
+            self.speed_max = self.speed_max.min(max);
+            self.label_speed = self.label_speed.min(max);
             ui.weak(format!("Burns a grid of squares: power changes down the rows, {} across the columns.", self.speed.label().to_lowercase()));
             egui::Grid::new("material-test").num_columns(4).spacing([8.0, 4.0]).show(ui, |ui| {
                 ui.label("Power %");
@@ -1067,8 +1110,8 @@ impl MaterialTest {
                 ui.add(egui::DragValue::new(&mut self.rows).range(1..=10).suffix(" rows"));
                 ui.end_row();
                 ui.label(self.speed.label());
-                ui.add(self.speed.edit(&mut self.speed_min, 1.0..=2000.0).prefix("from "));
-                ui.add(self.speed.edit(&mut self.speed_max, 1.0..=2000.0).prefix("to "));
+                ui.add(self.speed.edit(&mut self.speed_min, 1.0..=max).prefix("from "));
+                ui.add(self.speed.edit(&mut self.speed_max, 1.0..=max).prefix("to "));
                 ui.add(egui::DragValue::new(&mut self.columns).range(1..=10).suffix(" columns"));
                 ui.end_row();
                 ui.label("Cells");
@@ -1076,10 +1119,16 @@ impl MaterialTest {
                 ui.add(egui::DragValue::new(&mut self.gap).range(0.0..=20.0).speed(0.2).prefix("gap ").suffix(" mm"));
                 ui.add(egui::DragValue::new(&mut self.passes).range(1..=20).suffix(" pass(es)"));
                 ui.end_row();
-                ui.label("Mode");
-                ui.radio_value(&mut self.fill, true, "Fill");
-                ui.radio_value(&mut self.fill, false, "Line");
-                ui.add_enabled(self.fill, egui::DragValue::new(&mut self.interval).range(0.02..=1.0).speed(0.005).prefix("interval ").suffix(" mm"));
+                ui.label("Fill interval");
+                match self.fill_interval {
+                    Some(interval) => {
+                        ui.label(format!("{interval:.3} mm")).on_hover_text("From the machine's spot size and overlap");
+                        ui.weak("from spot & overlap");
+                    }
+                    None => {
+                        ui.add(egui::DragValue::new(&mut self.interval).range(0.02..=1.0).speed(0.005).suffix(" mm"));
+                    }
+                }
                 ui.end_row();
                 ui.label("Position");
                 ui.add(egui::DragValue::new(&mut self.origin_x).speed(0.5).prefix("X ").suffix(" mm"));
@@ -1087,9 +1136,17 @@ impl MaterialTest {
                 ui.end_row();
                 ui.checkbox(&mut self.labels, "Labels");
                 ui.add_enabled(self.labels, egui::DragValue::new(&mut self.label_power).range(0.0..=100.0).prefix("power ").suffix(" %"));
-                ui.add_enabled(self.labels, self.speed.edit(&mut self.label_speed, 1.0..=2000.0).prefix("speed "));
+                ui.add_enabled(self.labels, self.speed.edit(&mut self.label_speed, 1.0..=max).prefix("speed "));
                 ui.end_row();
             });
+            ui.horizontal(|ui| {
+                ui.checkbox(&mut self.heading, "Heading");
+                ui.add_enabled(self.heading, egui::TextEdit::singleline(&mut self.heading_text).desired_width(180.0));
+                ui.checkbox(&mut self.border, "Border");
+            });
+            if self.max_speed.is_some() {
+                ui.weak(format!("Speeds are limited to the machine's max rate ({})", self.speed.format(max)));
+            }
             ui.separator();
             ui.horizontal(|ui| {
                 if ui.button("Preview").clicked() { out = Some(TestAction::Preview); }
@@ -1256,12 +1313,53 @@ pub enum PreviewAction {
     Close,
 }
 
+/// Where the preview picture is looking: zoom relative to the fitted view (1 = the whole job),
+/// and a pan offset in screen points.
+#[derive(Clone, Copy, Debug)]
+struct PreviewView {
+    zoom: f32,
+    pan: egui::Vec2,
+}
+
+impl Default for PreviewView {
+    fn default() -> Self {
+        Self { zoom: 1.0, pan: egui::Vec2::ZERO }
+    }
+}
+
+/// Maps content (design mm) into the picture area: pixels per mm, and where mm (0, 0) lands on
+/// screen. `margin` is the space the fitted view leaves around the content.
+fn placement(content: bc_geom::Rect, rect: egui::Rect, margin: f32, view: PreviewView) -> (f32, egui::Pos2) {
+    let base = ((rect.width() - 2.0 * margin) / content.width() as f32)
+        .min((rect.height() - 2.0 * margin) / content.height() as f32)
+        .max(0.001);
+    let scale = base * view.zoom.clamp(0.05, 40.0);
+    let centre = egui::vec2(((content.x0 + content.x1) / 2.0) as f32, ((content.y0 + content.y1) / 2.0) as f32);
+    (scale, rect.center() + view.pan - centre * scale)
+}
+
+/// The part of `content` the picture area is showing, in design mm.
+fn visible_rect(rect: egui::Rect, origin: egui::Pos2, scale: f32, content: bc_geom::Rect) -> bc_geom::Rect {
+    let k = scale.max(0.001) as f64;
+    let (x0, y0, x1, y1) = ((rect.left() - origin.x) as f64 / k, (rect.top() - origin.y) as f64 / k, (rect.right() - origin.x) as f64 / k, (rect.bottom() - origin.y) as f64 / k);
+    bc_geom::Rect::new(x0.max(content.x0), y0.max(content.y0), x1.min(content.x1), y1.min(content.y1))
+}
+
+/// The screen rectangle for a design-space rectangle.
+fn screen_rect(area: bc_geom::Rect, origin: egui::Pos2, scale: f32) -> egui::Rect {
+    egui::Rect::from_min_max(
+        origin + egui::vec2(area.x0 as f32, area.y0 as f32) * scale,
+        origin + egui::vec2(area.x1 as f32, area.y1 as f32) * scale,
+    )
+}
+
 pub struct Preview {
     pub job: Job,
     pub title: String,
     /// How far through the job's running time to show, 0..=1.
     progress: f32,
-    show_travel: bool,
+    /// Whether travel moves between cuts are shown (remembered between previews).
+    pub(crate) show_travel: bool,
     stats: bc_job::JobStats,
     rapid_speed: f64,
     /// Simulation: playing, how many times real speed, and the UI time of the last step.
@@ -1271,10 +1369,14 @@ pub struct Preview {
     /// Show the job burned into a material instead of as lines.
     realistic: bool,
     material: bc_job::render::Material,
-    /// The last realistic picture: (material, progress key, texture, area it covers).
-    picture: Option<(bc_job::render::Material, u32, egui::TextureHandle, bc_geom::Rect)>,
-    /// The last Lines picture: (progress key, show travel, size in px, texture).
-    lines: Option<(u32, bool, [usize; 2], egui::TextureHandle)>,
+    /// Cover the whole BurnCraft window instead of floating as a smaller window.
+    fill_window: bool,
+    /// The last realistic picture: (material, progress key, area it covers, size in px, texture).
+    picture: Option<(bc_job::render::Material, u32, bc_geom::Rect, [usize; 2], egui::TextureHandle)>,
+    /// The last Lines picture: (progress key, show travel, area it covers, size in px, texture).
+    lines: Option<(u32, bool, bc_geom::Rect, [usize; 2], egui::TextureHandle)>,
+    /// Zoom and pan of the picture: zoom is relative to the fitted view (1 = fit), pan in screen points.
+    view: PreviewView,
     /// When the picture was last drawn (UI time) and how long that took (s), to keep playback
     /// smooth on big jobs by drawing the picture less often (the head marker moves every frame).
     drawn_at: f64,
@@ -1285,13 +1387,13 @@ pub struct Preview {
 const PLAY_SPEEDS: [f32; 7] = [1.0, 2.0, 5.0, 10.0, 25.0, 50.0, 100.0];
 
 impl Preview {
-    pub fn new(job: Job, title: String, rapid_speed: f64) -> Self {
+    pub fn new(job: Job, title: String, rapid_speed: f64, show_travel: bool) -> Self {
         let stats = job.stats(Point::ORIGIN, rapid_speed);
         Self {
             job,
             title,
             progress: 1.0,
-            show_travel: true,
+            show_travel,
             stats,
             rapid_speed,
             playing: false,
@@ -1299,8 +1401,10 @@ impl Preview {
             last_tick: None,
             realistic: false,
             material: bc_job::render::Material::Plywood,
+            fill_window: false,
             picture: None,
             lines: None,
+            view: PreviewView::default(),
             drawn_at: f64::NEG_INFINITY,
             draw_cost: 0.0,
         }
@@ -1342,7 +1446,12 @@ impl Preview {
             ctx.request_repaint();
         }
         let moment = self.job.moment(Point::ORIGIN, self.rapid_speed, self.progress as f64);
-        centered(ctx, format!("Preview: {}", self.title)).id(egui::Id::new("preview-window")).open(&mut open).default_size([760.0, 600.0]).show(ctx, |ui| {
+        let mut window = centered(ctx, format!("Preview: {}", self.title)).id(egui::Id::new("preview-window")).open(&mut open).default_size([760.0, 600.0]);
+        if self.fill_window {
+            // Pinned to the whole app window: no title-bar centring, no resize handles.
+            window = window.pivot(egui::Align2::LEFT_TOP).fixed_rect(ctx.content_rect());
+        }
+        window.show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label(format!(
                     "Burn {:.0} mm · travel {:.0} mm · about {}",
@@ -1350,6 +1459,9 @@ impl Preview {
                     self.stats.travel_mm,
                     format_duration(self.stats.seconds)
                 ));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.checkbox(&mut self.fill_window, "Fill window").on_hover_text("Make the preview fill the whole BurnCraft window");
+                });
             });
             if !self.job.skipped.is_empty() {
                 for (i, why) in &self.job.skipped {
@@ -1397,13 +1509,37 @@ impl Preview {
                 ui.label(self.status(&moment, speed));
             });
             let size = ui.available_size() - egui::vec2(0.0, 36.0);
-            let (rect, _) = ui.allocate_exact_size(size.max(egui::vec2(200.0, 150.0)), egui::Sense::hover());
+            let (rect, response) = ui.allocate_exact_size(size.max(egui::vec2(200.0, 150.0)), egui::Sense::click_and_drag());
+            // Move the picture with a drag. Wheel zooms about the pointer; double-click fits it again.
+            if response.dragged() {
+                self.view.pan += response.drag_delta();
+                ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+            } else if response.hovered() {
+                ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
+            }
+            if let Some(hover) = response.hover_pos() {
+                let scroll = ui.input(|i| i.smooth_scroll_delta.y);
+                if scroll != 0.0 {
+                    let old = self.view.zoom;
+                    self.view.zoom = (old * (scroll * 0.002).exp()).clamp(0.05, 40.0);
+                    // Keep the point under the pointer where it is.
+                    self.view.pan += (hover - rect.center() - self.view.pan) * (1.0 - self.view.zoom / old);
+                }
+            }
+            if response.double_clicked() {
+                self.view = PreviewView::default();
+            }
             if self.realistic {
                 self.draw_realistic(ui, rect, scrubbing, &moment, now);
             } else {
                 self.draw_lines(ui, rect, bed, scrubbing, &moment, now);
             }
             ui.horizontal(|ui| {
+                if ui.button("Fit view").on_hover_text("Show the whole job (or double-click the picture)").clicked() {
+                    self.view = PreviewView::default();
+                }
+                ui.weak("Scroll to zoom · drag to move");
+                ui.separator();
                 if ui.add_enabled(connected, egui::Button::new("Frame")).clicked() { out = Some(PreviewAction::Frame); }
                 if ui.add_enabled(connected, egui::Button::new("Start")).clicked() { out = Some(PreviewAction::Start); }
                 if !connected {
@@ -1419,6 +1555,9 @@ impl Preview {
 
     /// What the head is doing at `m`: the layer, cutting or moving, and the layer's speed and power.
     fn status(&self, m: &bc_job::Moment, speed: crate::units::Speed) -> String {
+        if self.progress <= 0.0 {
+            return "Ready".into();
+        }
         let Some(layer) = m.layer.and_then(|i| self.job.layers.get(i)) else {
             return if self.progress >= 1.0 { "Finished".into() } else { "Ready".into() };
         };
@@ -1427,38 +1566,37 @@ impl Preview {
         format!("Layer {} {what} · {} · {:.0}%", bc_doc::layer_label(layer.index), speed.format(s.speed), s.max_power)
     }
 
-    /// The job burned into the chosen material, zoomed to the job. Redrawn when the material or
-    /// progress changes (not while the progress slider is being dragged).
+    /// The job burned into the chosen material, at the current zoom and pan. Redrawn when the
+    /// material, progress or visible area changes (not while the progress slider is being dragged).
     fn draw_realistic(&mut self, ui: &egui::Ui, rect: egui::Rect, scrubbing: bool, moment: &bc_job::Moment, now: f64) {
         let painter = ui.painter_at(rect);
         painter.rect_filled(rect, 0.0, Color32::from_gray(40));
         let Some((a, b)) = self.job.bounds() else { return };
+        let content = bc_geom::Rect::new(a.x, a.y, b.x, b.y).inflate(4.0, 4.0);
+        let (scale, origin) = placement(content, rect, 8.0, self.view);
+        let vis = visible_rect(rect, origin, scale, content);
+        if vis.width() <= 0.0 || vis.height() <= 0.0 {
+            return;
+        }
+        // The texture only covers what is on screen: only that has to be drawn.
+        let ppp = ui.ctx().pixels_per_point() as f64;
+        let k = (scale as f64 * ppp).min(1800.0 / vis.width().max(vis.height()).max(1e-6)).max(0.01);
+        let size = [((vis.width() * k).ceil() as usize).max(1), ((vis.height() * k).ceil() as usize).max(1)];
         let key = self.key();
-        let stale = self.picture.as_ref().is_none_or(|(m, k, _, _)| *m != self.material || *k != key);
+        let stale = self.picture.as_ref().is_none_or(|(m, pk, area, s, _)| *m != self.material || *pk != key || *area != vis || *s != size);
         if stale && !scrubbing && self.may_draw(now) {
-            let area = bc_geom::Rect::new(a.x, a.y, b.x, b.y).inflate(4.0, 4.0);
-            // Up to 10 px/mm, and at most ~1800 px across.
-            let k = (1800.0 / area.width().max(area.height())).min(10.0);
             let started = std::time::Instant::now();
-            let pic = bc_job::render::render(&self.job, area, k, self.material, moment);
+            let pic = bc_job::render::render(&self.job, vis, k, self.material, moment);
             let image = egui::ColorImage::from_rgb([pic.width, pic.height], &pic.rgb);
             let tex = ui.ctx().load_texture("burn-preview", image, egui::TextureOptions::LINEAR);
-            self.picture = Some((self.material, key, tex, pic.area));
+            self.picture = Some((self.material, key, vis, [pic.width, pic.height], tex));
             (self.drawn_at, self.draw_cost) = (now, started.elapsed().as_secs_f64());
         }
-        let Some((_, _, tex, area)) = &self.picture else { return };
-        let aspect = (area.width() / area.height()) as f32;
-        let mut size = rect.size() - egui::vec2(16.0, 16.0);
-        if size.x / size.y > aspect {
-            size.x = size.y * aspect;
-        } else {
-            size.y = size.x / aspect;
-        }
-        let shown = egui::Rect::from_center_size(rect.center(), size);
+        let Some((_, _, area, _, tex)) = &self.picture else { return };
+        let shown = screen_rect(*area, origin, scale);
         painter.image(tex.id(), shown, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
-        if self.progress < 1.0 {
-            let scale = shown.width() / area.width() as f32;
-            let at = shown.min + egui::vec2((moment.head.x - area.x0) as f32, (moment.head.y - area.y0) as f32) * scale;
+        if self.progress > 0.0 && self.progress < 1.0 {
+            let at = origin + egui::vec2(moment.head.x as f32, moment.head.y as f32) * scale;
             painter.circle_stroke(at, 4.0, Stroke::new(1.5, Color32::RED));
         }
         if stale && scrubbing {
@@ -1471,27 +1609,35 @@ impl Preview {
     fn draw_lines(&mut self, ui: &egui::Ui, rect: egui::Rect, bed: (f64, f64), scrubbing: bool, moment: &bc_job::Moment, now: f64) {
         let painter = ui.painter_at(rect);
         painter.rect_filled(rect, 0.0, Color32::from_gray(250));
-        let scale = ((rect.width() - 20.0) / bed.0 as f32).min((rect.height() - 20.0) / bed.1 as f32).max(0.01);
-        let shown = egui::Rect::from_center_size(rect.center(), egui::vec2(bed.0 as f32, bed.1 as f32) * scale);
+        let content = bc_geom::Rect::new(0.0, 0.0, bed.0, bed.1);
+        let (scale, origin) = placement(content, rect, 10.0, self.view);
+        let vis = visible_rect(rect, origin, scale, content);
+        if vis.width() <= 0.0 || vis.height() <= 0.0 {
+            return;
+        }
         let ppp = ui.ctx().pixels_per_point();
-        let px_per_mm = (scale * ppp) as f64;
-        let size = [((bed.0 * px_per_mm).ceil() as usize).max(1), ((bed.1 * px_per_mm).ceil() as usize).max(1)];
+        let px_per_mm = (scale * ppp).max(0.01) as f64;
+        let size = [((vis.width() * px_per_mm).ceil() as usize).max(1), ((vis.height() * px_per_mm).ceil() as usize).max(1)];
         let key = self.key();
-        let stale = self.lines.as_ref().is_none_or(|(k, t, s, _)| *k != key || *t != self.show_travel || *s != size);
+        let stale = self.lines.as_ref().is_none_or(|(k, t, area, s, _)| *k != key || *t != self.show_travel || *area != vis || *s != size);
         if stale && (!scrubbing || self.lines.is_none()) && self.may_draw(now) {
-            let area = bc_geom::Rect::new(0.0, 0.0, bed.0, bed.1);
             let started = std::time::Instant::now();
-            let pic = bc_job::render::render_lines(&self.job, area, px_per_mm, moment, self.show_travel);
+            let pic = bc_job::render::render_lines(&self.job, vis, px_per_mm, moment, self.show_travel);
             let image = egui::ColorImage::from_rgb([pic.width, pic.height], &pic.rgb);
             let tex = ui.ctx().load_texture("preview-lines", image, egui::TextureOptions::LINEAR);
-            self.lines = Some((key, self.show_travel, size, tex));
+            self.lines = Some((key, self.show_travel, vis, [pic.width, pic.height], tex));
             (self.drawn_at, self.draw_cost) = (now, started.elapsed().as_secs_f64());
         }
-        let Some((_, _, _, tex)) = &self.lines else { return };
+        let Some((_, _, area, _, tex)) = &self.lines else { return };
+        let shown = screen_rect(*area, origin, scale);
         painter.image(tex.id(), shown, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
-        painter.rect_stroke(shown, 0.0, Stroke::new(1.0, Color32::GRAY), egui::StrokeKind::Middle);
-        let at = shown.min + egui::vec2(moment.head.x as f32, moment.head.y as f32) * scale;
-        painter.circle_stroke(at, 4.0, Stroke::new(1.5, Color32::RED));
+        painter.rect_stroke(screen_rect(content, origin, scale), 0.0, Stroke::new(1.0, Color32::GRAY), egui::StrokeKind::Middle);
+        // The head marker shows where the laser is during the run; at the start and once finished
+        // there is no "current" position, so no marker (as after pressing Stop).
+        if self.progress > 0.0 && self.progress < 1.0 {
+            let at = origin + egui::vec2(moment.head.x as f32, moment.head.y as f32) * scale;
+            painter.circle_stroke(at, 4.0, Stroke::new(1.5, Color32::RED));
+        }
         if stale && scrubbing {
             painter.text(shown.left_top() + egui::vec2(6.0, 6.0), egui::Align2::LEFT_TOP, "release to update", egui::FontId::proportional(12.0), Color32::DARK_GRAY);
         }

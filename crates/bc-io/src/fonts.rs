@@ -20,10 +20,30 @@ impl FontLibrary {
         Self::from_database(db)
     }
 
-    pub fn from_database(db: Database) -> Self {
+    pub fn from_database(mut db: Database) -> Self {
         let mut families: Vec<String> = db.faces().flat_map(|f| f.families.iter().map(|(name, _)| name.clone())).collect();
         families.sort_by_key(|f| f.to_lowercase());
         families.dedup();
+        // Generic CSS families (sans-serif, serif, monospace) must point at a font that exists,
+        // or SVG text using them is silently dropped by usvg. fontdb's defaults name fonts that
+        // are often missing (Arial, Times New Roman).
+        let pick = |candidates: &[&str]| {
+            candidates.iter().find(|c| families.iter().any(|f| f.eq_ignore_ascii_case(c))).map(|c| c.to_string())
+        };
+        let sans = pick(&["Arial", "Segoe UI", "Liberation Sans", "DejaVu Sans", "Helvetica"]).or_else(|| families.first().cloned()).unwrap_or_default();
+        let serif = pick(&["Times New Roman", "Liberation Serif", "DejaVu Serif", "Georgia"]).unwrap_or_else(|| sans.clone());
+        let mono = pick(&["Consolas", "Liberation Mono", "DejaVu Sans Mono", "Courier New", "Courier"]).unwrap_or_else(|| sans.clone());
+        if !sans.is_empty() {
+            db.set_sans_serif_family(&sans);
+            db.set_cursive_family(&sans);
+            db.set_fantasy_family(&sans);
+        }
+        if !serif.is_empty() {
+            db.set_serif_family(&serif);
+        }
+        if !mono.is_empty() {
+            db.set_monospace_family(&mono);
+        }
         // The built-in single-line font comes first.
         families.insert(0, single_line::FAMILY.to_string());
         Self { db: Arc::new(db), families }

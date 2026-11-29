@@ -56,6 +56,27 @@ impl ControllerKind {
     }
 }
 
+/// How fill line spacing is chosen for the machine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum FillSpacing {
+    /// Each layer's own interval, in mm.
+    #[default]
+    Interval,
+    /// From the laser spot and a percentage overlap: spacing = spot × (1 − overlap).
+    Overlap,
+}
+
+impl FillSpacing {
+    pub const ALL: [FillSpacing; 2] = [FillSpacing::Interval, FillSpacing::Overlap];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            FillSpacing::Interval => "Interval",
+            FillSpacing::Overlap => "Overlap",
+        }
+    }
+}
+
 /// Machine settings, remembered between runs.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -89,6 +110,15 @@ pub struct LaserSettings {
     pub frame_power: f64,
     /// Work area in mm (new designs use it; a Ruida or galvo reports its own on connect).
     pub bed: (f64, f64),
+    /// How wide the focused laser spot is, in mm. Used to draw fills at their real line width.
+    /// GRBL doesn't report a dot size (there is no `$` setting for it), so this is entered by hand;
+    /// check the lens/diode spec. TODO(ux): try to read it from controllers that do report it.
+    pub spot_size: f64,
+    /// How fill line spacing is chosen: each layer's interval, or the spot size and overlap.
+    pub fill_spacing: FillSpacing,
+    /// Overlap between fill lines, percent (used with [`FillSpacing::Overlap`]): 25 % means each
+    /// line covers a quarter of the one before, so the spacing is 75 % of the spot.
+    pub fill_overlap: f64,
     /// G-code: lines sent at the start and end of every job.
     pub start_gcode: String,
     pub end_gcode: String,
@@ -123,6 +153,15 @@ impl LaserSettings {
     /// LaserPecker 2's, which grows along Y with its roller.
     pub fn fixed_field(&self) -> Option<(f64, f64)> {
         (self.controller == ControllerKind::Lp2).then(|| self.lp2.field())
+    }
+
+    /// The fill line spacing (mm) when the machine sets it from the spot size and overlap;
+    /// `None` when each layer uses its own interval.
+    pub fn fill_interval(&self) -> Option<f64> {
+        (self.fill_spacing == FillSpacing::Overlap).then(|| {
+            let overlap = self.fill_overlap.clamp(0.0, 99.0) / 100.0;
+            (self.spot_size.max(0.01) * (1.0 - overlap)).max(0.01)
+        })
     }
 }
 
@@ -477,6 +516,9 @@ impl Default for LaserSettings {
             cut_selected: false,
             frame_power: 1.0,
             bed: (600.0, 400.0),
+            spot_size: 0.1,
+            fill_spacing: FillSpacing::Interval,
+            fill_overlap: 25.0,
             start_gcode: String::new(),
             end_gcode: String::new(),
             air_m7: false,
@@ -723,7 +765,24 @@ impl Laser {
 
     /// How jobs should be built for the selected controller.
     pub fn build_options(&self) -> BuildOptions {
-        BuildOptions { grayscale: self.settings.controller == ControllerKind::Grbl }
+        BuildOptions { grayscale: self.settings.controller == ControllerKind::Grbl, fill_interval: self.settings.fill_interval() }
+    }
+
+    /// The fastest speed (mm/s) the machine says it can run, where it reports one.
+    ///
+    /// GRBL: the slower of the X and Y max rates ($110 and $111, mm/min). Other controllers
+    /// don't report their limits to us yet, so this is `None` for them.
+    /// TODO(ux): read and use Ruida / galvo / LP2 limits too, and warn on layers already over a
+    /// limit when connecting. Which of their settings are authoritative needs testing on hardware.
+    pub fn max_speed(&self) -> Option<f64> {
+        if self.settings.controller != ControllerKind::Grbl {
+            return None;
+        }
+        let settings = self.device.grbl_settings.as_ref()?;
+        let get = |name: u32| settings.iter().find(|(n, _)| *n == name).and_then(|(_, v)| v.trim().parse::<f64>().ok());
+        let rates: Vec<f64> = [110, 111].into_iter().filter_map(get).filter(|v| *v > 0.0).collect();
+        let slowest = rates.into_iter().fold(f64::INFINITY, f64::min);
+        slowest.is_finite().then_some(slowest / 60.0)
     }
 
     pub fn gcode_options(&self) -> GcodeOptions {
@@ -1514,6 +1573,20 @@ impl Laser {
                     }
                 });
                 egui::Grid::new("device-grid-2").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
+                    ui.label("Laser spot").on_hover_text("The focused beam's width, in mm. Fill previews draw each scan line or contour this wide, so what you see is how wide the burn will be.");
+                    units.drag(ui, &mut self.settings.spot_size, 0.01..=5.0);
+                    ui.end_row();
+                    ui.label("Fill spacing").on_hover_text("Use each layer's own interval, or work it out from the spot: 25 % overlap means each line covers a quarter of the one before, so spacing is 75 % of the spot.");
+                    ui.horizontal(|ui| {
+                        for m in FillSpacing::ALL {
+                            ui.radio_value(&mut self.settings.fill_spacing, m, m.label());
+                        }
+                        if self.settings.fill_spacing == FillSpacing::Overlap {
+                            ui.add(egui::DragValue::new(&mut self.settings.fill_overlap).range(0.0..=95.0).speed(1.0).suffix(" % overlap"));
+                            ui.weak(format!("= {:.3} mm", self.settings.fill_interval().unwrap_or_default()));
+                        }
+                    });
+                    ui.end_row();
                     if self.settings.controller == ControllerKind::Lp2 {
                         // A fixed field and speeds set as depth; what's left are the machine's own
                         // settings, sent as soon as one is changed, or when connecting if changed before.

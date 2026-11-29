@@ -7,6 +7,7 @@
 //! the icon theme (the 256 px one doubles as the preview image).
 
 use std::path::Path;
+use std::process::Command;
 use tiny_skia::{Color, FillRule, GradientStop, LinearGradient, Paint, PathBuilder, Pixmap, Point, SpreadMode, Stroke, Transform};
 
 const ICO_SIZES: [u32; 8] = [16, 20, 24, 32, 40, 48, 64, 256];
@@ -15,8 +16,56 @@ const ICO_SIZES: [u32; 8] = [16, 20, 24, 32, 40, 48, 64, 256];
 /// this list and its `ICONS` have to agree: a missing PNG there fails that file's build.
 const DESKTOP_SIZES: [u32; 7] = [16, 24, 32, 48, 64, 128, 256];
 
+/// The branch, commit and remote of the source this binary is built from. They feed the About
+/// window, so a build says exactly which fork and revision it came from.
+fn build_identity() {
+    println!("cargo:rerun-if-env-changed=BURNCRAFT_BUILD_BRANCH");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let git = |args: &[&str]| -> Option<String> {
+        let output = Command::new("git").arg("-C").arg(&root).args(args).output().ok()?;
+        if !output.status.success() {
+            return None;
+        }
+        let text = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+        (!text.is_empty()).then_some(text)
+    };
+    let branch = std::env::var("BURNCRAFT_BUILD_BRANCH")
+        .ok()
+        .filter(|branch| !branch.trim().is_empty())
+        .or_else(|| git(&["rev-parse", "--abbrev-ref", "HEAD"]))
+        .unwrap_or_else(|| "unknown".into());
+    let mut commit = git(&["rev-parse", "--short", "HEAD"]).unwrap_or_else(|| "unknown".into());
+    if git(&["status", "--porcelain"]).is_some_and(|changes| !changes.is_empty()) {
+        commit.push_str("+dirty");
+    }
+    let origin = git(&["config", "--get", "remote.origin.url"]).unwrap_or_else(|| "unknown".into());
+    let official = matches!(
+        origin.trim_end_matches(".git"),
+        "https://github.com/DnG-Crafts/BurnCraft" | "git@github.com:DnG-Crafts/BurnCraft"
+    );
+    println!("cargo:rustc-env=BURNCRAFT_GIT_BRANCH={branch}");
+    println!("cargo:rustc-env=BURNCRAFT_GIT_COMMIT={commit}");
+    println!("cargo:rustc-env=BURNCRAFT_GIT_ORIGIN={origin}");
+    println!("cargo:rustc-env=BURNCRAFT_UNOFFICIAL={}", u8::from(!official));
+    // Refresh the identity when the checked-out branch or commit changes. Changes elsewhere in
+    // the tree set "+dirty" through the next normal rebuild.
+    let head = root.join(".git/HEAD");
+    if head.exists() {
+        println!("cargo:rerun-if-changed={}", head.display());
+    }
+    let reference = root.join(".git/refs/heads").join(&branch);
+    if reference.exists() {
+        println!("cargo:rerun-if-changed={}", reference.display());
+    }
+    let packed = root.join(".git/packed-refs");
+    if packed.exists() {
+        println!("cargo:rerun-if-changed={}", packed.display());
+    }
+}
+
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
+    build_identity();
     let out = std::env::var("OUT_DIR").unwrap();
     let out = Path::new(&out);
 

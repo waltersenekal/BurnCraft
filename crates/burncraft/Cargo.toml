@@ -5,16 +5,16 @@ version.workspace = true
 license.workspace = true
 
 [dependencies]
-bc-camera = { version = "0.1.0", path = "../bc-camera" }
-bc-doc = { version = "0.1.0", path = "../bc-doc" }
-bc-galvo = { version = "0.1.0", path = "../bc-galvo" }
-bc-geom = { version = "0.1.0", path = "../bc-geom" }
-bc-grbl = { version = "0.1.0", path = "../bc-grbl" }
-bc-io = { version = "0.1.0", path = "../bc-io" }
-bc-job = { version = "0.1.0", path = "../bc-job" }
-bc-lp2 = { version = "0.1.0", path = "../bc-lp2" }
-bc-raster = { version = "0.1.0", path = "../bc-raster" }
-bc-ruida = { version = "0.1.0", path = "../bc-ruida" }
+bc-camera = { path = "../bc-camera" }
+bc-doc = { path = "../bc-doc" }
+bc-galvo = { path = "../bc-galvo" }
+bc-geom = { path = "../bc-geom" }
+bc-grbl = { path = "../bc-grbl" }
+bc-io = { path = "../bc-io" }
+bc-job = { path = "../bc-job" }
+bc-lp2 = { path = "../bc-lp2" }
+bc-raster = { path = "../bc-raster" }
+bc-ruida = { path = "../bc-ruida" }
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 eframe = { version = "0.36.2", features = ["persistence", "glow"] }
 image = { version = "0.25.10", default-features = false, features = ["jpeg"] }

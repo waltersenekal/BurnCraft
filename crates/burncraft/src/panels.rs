@@ -613,6 +613,8 @@ impl BurnCraftApp {
         // Quick settings for the current layer.
         let cur = if used.contains(&self.current_layer) { self.current_layer } else { used[0] };
         let controller = self.laser.settings.controller;
+        let max_speed = self.laser.max_speed();
+        let machine_interval = self.laser.settings.fill_interval();
         ui.separator();
         egui::Grid::new("layer-quick").num_columns(2).spacing([8.0, 3.0]).show(ui, |ui| {
             let l = &mut layers[cur];
@@ -629,7 +631,11 @@ impl BurnCraftApp {
             });
             ui.end_row();
             ui.label(speed.label());
-            ui.add(speed.edit(&mut l.speed, 0.1..=5000.0));
+            if let Some(m) = max_speed {
+                l.speed = l.speed.min(m.max(0.1));
+            }
+            ui.add(speed.edit(&mut l.speed, 0.1..=max_speed.unwrap_or(5000.0).max(0.1)))
+                .on_hover_text("The machine's max rate caps this speed");
             ui.end_row();
             ui.label("Power (min / max)");
             ui.horizontal(|ui| {
@@ -643,6 +649,9 @@ impl BurnCraftApp {
             if lp2_bitmap(controller, l.mode) {
                 ui.label("Resolution");
                 lp2_resolution(ui, "quick-lp2-resolution", &mut l.interval);
+            } else if matches!(l.mode, LayerMode::Fill | LayerMode::FillThenLine) && let Some(interval) = machine_interval {
+                ui.label("Interval");
+                ui.label(format!("{interval:.3} mm")).on_hover_text("From the machine's spot size and overlap");
             } else {
                 ui.label("Interval");
                 ui.add_enabled(l.mode != LayerMode::Line, egui::DragValue::new(&mut l.interval).range(0.01..=2.0).speed(0.005).suffix(" mm"));
@@ -678,6 +687,8 @@ impl BurnCraftApp {
         let z_axis = controller == crate::laser::ControllerKind::Grbl && self.laser.settings.z_axis;
         // Laser on/off delays are written as G-code pauses.
         let gcode = controller == crate::laser::ControllerKind::Grbl;
+        let max_speed = self.laser.max_speed();
+        let machine_interval = self.laser.settings.fill_interval();
         let Some(index) = self.cut_editor else { return };
         let mut layers = self.doc.layers.clone();
         let mut open = true;
@@ -703,7 +714,11 @@ impl BurnCraftApp {
                     ui.strong("Common");
                     ui.end_row();
                     ui.label(speed.label());
-                    ui.add(speed.edit(&mut l.speed, 0.1..=5000.0));
+                    if let Some(m) = max_speed {
+                        l.speed = l.speed.min(m.max(0.1));
+                    }
+                    ui.add(speed.edit(&mut l.speed, 0.1..=max_speed.unwrap_or(5000.0).max(0.1)))
+                        .on_hover_text("The machine's max rate caps this speed");
                     ui.end_row();
                     ui.label("Max Power");
                     ui.add(egui::DragValue::new(&mut l.max_power).range(0.0..=100.0).speed(0.5).suffix(" %"));
@@ -785,19 +800,23 @@ impl BurnCraftApp {
                     });
                 }
                 if l.mode != LayerMode::Line {
+                    let effective = if matches!(l.mode, LayerMode::Fill | LayerMode::FillThenLine) { machine_interval } else { None };
                     egui::Grid::new("editor-scan").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
                         ui.strong(if l.mode == LayerMode::Image { "Image" } else { "Fill" });
                         ui.end_row();
                         if lp2_bitmap(controller, l.mode) {
                             ui.label("Resolution");
                             lp2_resolution(ui, "editor-lp2-resolution", &mut l.interval);
+                        } else if let Some(interval) = effective {
+                            ui.label("Interval");
+                            ui.label(format!("{interval:.3} mm")).on_hover_text("From the machine's spot size and overlap");
                         } else {
                             ui.label("Interval");
                             ui.add(egui::DragValue::new(&mut l.interval).range(0.01..=2.0).speed(0.005).suffix(" mm"));
                         }
                         ui.end_row();
                         ui.label("Lines per inch");
-                        ui.label(format!("{:.0}", 25.4 / l.interval.max(0.001)));
+                        ui.label(format!("{:.0}", 25.4 / effective.unwrap_or(l.interval).max(0.001)));
                         ui.end_row();
                         ui.label("Bi-directional");
                         ui.checkbox(&mut l.bidirectional, "");
@@ -825,6 +844,9 @@ impl BurnCraftApp {
                                 ui.radio_value(&mut l.offset_fill, false, "Scan lines");
                                 ui.radio_value(&mut l.offset_fill, true, "Offset (contours)");
                             });
+                            ui.end_row();
+                            ui.label("Edge contours").on_hover_text("Burn this many contour rings round the edge first, then scan lines fill what is left (0 = scan lines all the way). Only for scan-line fill.");
+                            ui.add_enabled(!l.offset_fill, egui::DragValue::new(&mut l.edge_contours).range(0..=100));
                             ui.end_row();
                         }
                     });

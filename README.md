@@ -27,6 +27,9 @@ It drives **Ruida** DSP controllers (most CO2 lasers), **G-code** machines (GRBL
 > [!TIP]
 > **New to BurnCraft?** The [Help guide](../../wiki) explains every feature step by step, from adding your laser to running your first job.
 
+> [!NOTE]
+> **Unofficial build:** This repository is the [waltersenekal fork](https://github.com/waltersenekal/BurnCraft) of BurnCraft. The original project and code are at [DnG-Crafts/BurnCraft](https://github.com/DnG-Crafts/BurnCraft.git). Builds from this fork show **(unofficial)** beside the version, and **Help → About BurnCraft** shows the branch and commit they were compiled from.
+
 ---
 
 ## Contents
@@ -61,6 +64,7 @@ It drives **Ruida** DSP controllers (most CO2 lasers), **G-code** machines (GRBL
 - **Variable text:** serial numbers, dates and CSV merge for batches of tags, labels and name plates.
 - **Camera overlay:** line up designs on the material using a webcam over the bed.
 - **Box generator:** finger-jointed boxes and living hinges, sized by inside or outside dimensions, with kerf compensation.
+- **External tools:** **External Tools → boxes.py** opens the public [boxes.py](https://boxes.hackerspace-bamberg.de/) box generator in your browser. BurnCraft is not affiliated with boxes.py — we just love what they made and take no credit for their work.
 - **Rotary support:** engrave around tumblers, glasses and other cylinders with a roller or chuck.
 - **Remote monitoring:** watch progress, time left and the camera from your phone, and pause or stop the job.
 - **Fast and self-contained:** a single native executable with no runtime to install.
@@ -95,7 +99,8 @@ If you run BurnCraft on any of the untested controllers, a report of how it went
   - **Ruler guides:** drag them out of the rulers, and drag them back to remove.
 - **Selection and transforms:**
   - Click, Shift+click or drag a box to select. Drag to move.
-  - **Double-click a line** to take every shape joined to it end to end — touching corners, T-junctions and crossing outlines all count — then group it (Ctrl+G) or join it into one outline (Tools > Auto-Join). Shift adds the run to the selection. This is the quick way to pick up an outline that arrived as separate lines from a DXF or SVG.
+  - **Double-click a line** to take every shape joined to it end to end — touching corners, T-junctions and crossing outlines all count — then group it (Ctrl+G) or close it as one outline (right-click > **Close Shape**). Shift adds the run to the selection. This is the quick way to pick up an outline that arrived as separate lines from a DXF or SVG.
+  - **Close Shape:** right-click a line and choose **Close Shape** (also in Tools) to repair an outline. The lines that touch are joined end to end, the shape is closed, and a gap is bridged with a straight line; a lone straight line is left as it is. Right-clicking one line works on the whole run that touches it.
   - Corner handles resize: proportional by default, Ctrl to stretch.
   - A rotate handle (Shift for 15° steps) and shear.
   - Exact X / Y / width / height with an aspect lock, rotate by any angle, mirror.
@@ -167,20 +172,20 @@ If you run BurnCraft on any of the untested controllers, a report of how it went
 - **Up to 255 colour layers.** Dimensions, jig slots and detected items go on hidden tool layers that are never sent to the laser, even in imported projects.
 - **Modes:**
   - **Line:** cut or score along outlines. Holes are cut before outer shapes, and parts are ordered nearest-next.
-  - **Fill:** raster-fill closed shapes (holes stay empty), at any scan angle, with optional cross-hatching. **Offset fill** instead traces rings inward from the outline, which is much faster for thin text and outlines. A shape that isn't closed has no inside to fill, so it isn't filled: the Preview says how many shapes on the layer that is, and Check Design offers **Fix: Join** or **Fix: Close** for them.
+  - **Fill:** raster-fill closed shapes (holes stay empty, and an outline drawn inside another is a hole too, so a fill stops at the next line), at any scan angle, with optional cross-hatching. **Offset fill** instead traces rings inward from the outline, which is much faster for thin text and outlines. A shape that isn't closed has no inside to fill, so it isn't filled: the Preview says how many shapes on the layer that is, and Check Design offers **Fix: Join** or **Fix: Close** for them.
   - **Fill + Line:** engrave the inside, then cut the outline.
   - **Image:** raster-engrave photos with Threshold, Ordered, Floyd–Steinberg, Atkinson, Jarvis or Stucki dithering, or Grayscale (power follows darkness on G-code machines).
 - **Move objects between layers:** click a palette colour, or right-click the selection and choose **Move to Layer** (the layer they're on is highlighted).
 - **Layer warnings:** a layer whose outlines won't close shows a red **!** next to its name. Click it to read what is wrong and press **Fix** there, or **Show** to zoom in on the exact spot.
-- **Per-layer settings:** speed, min/max power, passes, line interval, scan both ways, overscan, air assist, output on/off, visibility, pulse frequency for galvos, and perforation (dashed cutting: cut length and gap).
+- **Per-layer settings:** speed, min/max power, passes, line interval, scan both ways, overscan, air assist, output on/off, visibility, pulse frequency for galvos, edge contours for fill, and perforation (dashed cutting: cut length and gap).
 - **Advanced settings:** kerf compensation, tabs/bridges (count, width, skip holes), lead-ins that start in the scrap, overcut so parts drop out cleanly, and laser on/off delays to pierce thick material (G-code machines).
 - **Cut Box:** one click adds a rectangle (with a margin and optional rounded corners) around the design on its own last layer, to cut the piece free.
 - **Cut library:** save layer settings by name and apply them to any layer.
-- **Test patterns:** a speed × power grid, line-interval squares, a focus ramp (find the focus height on a tilted board) and a kerf strip (cut, push together, measure).
+- **Test patterns:** a speed × power grid, line-interval squares, a focus ramp (find the focus height on a tilted board) and a kerf strip (cut, push together, measure). The speed × power grid always fills its squares — an outline pass would burn at another speed — and can have a heading and a border.
 
 ### Preview and running jobs
 
-- **Preview** (Alt+P): every burn, overscan and travel move drawn on the bed, with a progress scrubber and an estimated job time. **Play** simulates the job at 1× to 100× speed, showing the head, elapsed time and what it's doing.
+- **Preview** (Alt+P): every burn, overscan and travel move drawn on the bed, with a progress scrubber and an estimated job time. **Play** simulates the job at 1× to 100× speed, showing the head, elapsed time and what it's doing. Scroll to zoom, drag to move around, and double-click (or **Fit view**) to show the whole job; tick **Fill window** to make the preview cover the whole BurnCraft window.
 - **Show Cut Order** (View menu): each cut numbered on the design in the order it runs, with its start point, an arrow for its direction and the moves between cuts. The **Cut start** tool sets where a shape's cut starts (click its outline) and which way it runs (Shift+click).
 - **Realistic preview:** the job burned into birch plywood, walnut, slate, black anodised or acrylic, clear acrylic, leather or cardboard. Darkness follows each layer's power, speed and passes.
 - **Frame** the job's outline with the laser off. On machines that support it, you can also frame with the laser on at very low power. Galvos frame with the red pointer.
@@ -209,6 +214,10 @@ If you run BurnCraft on any of the untested controllers, a report of how it went
 - **Import LightBurn device files** (`.lbdev`, `.lbzip`): the work area, origin, baud rate, port, full-power S value, start/end G-code, M7 air assist, DTR, home-on-connect and macros all carry over.
 - **Export and import BurnCraft device files** (`.bcdev`): one machine or the whole list, with every setting, to move to another computer or keep as a backup.
 - **G-code options:** start/end G-code added to every job, M7 instead of M8 for air assist, DTR on or off, home on connect.
+
+### External tools
+
+- **boxes.py:** **External Tools → boxes.py** opens the public [boxes.py](https://boxes.hackerspace-bamberg.de/) generator in your browser. BurnCraft is not associated with boxes.py; we are simply fans of their work and take no credit for it. boxes.py is GPL-3.0-or-later, by Florian Festi and contributors. To use a box, download the SVG from their site and import it with **File → Import**.
 
 ### Files
 
@@ -244,16 +253,17 @@ You can also drag files onto the window to import them.
 
 ## Help
 
-The [BurnCraft wiki](../../wiki) is the full user guide:
-
-- [Getting Started](../../wiki/Getting-Started): install, add your laser and run a first job
-- [The Workspace](../../wiki/The-Workspace): every menu, tool and panel
-- [Layers and Cut Settings](../../wiki/Layers-and-Cut-Settings) and [Running Jobs](../../wiki/Running-Jobs)
-- [Keyboard Shortcuts](../../wiki/Keyboard-Shortcuts) and [Troubleshooting and FAQ](../../wiki/Troubleshooting-and-FAQ)
+- **[User manual (PDF)](docs/manual/BurnCraft-User-Manual.pdf)** — the full illustrated guide, included with the Windows zip and the macOS app.
+- **[Changelog](CHANGELOG.md)** — what changed in each version.
+- The [BurnCraft wiki](../../wiki) has additional articles:
+  - [Getting Started](../../wiki/Getting-Started): install, add your laser and run a first job
+  - [The Workspace](../../wiki/The-Workspace): every menu, tool and panel
+  - [Layers and Cut Settings](../../wiki/Layers-and-Cut-Settings) and [Running Jobs](../../wiki/Running-Jobs)
+  - [Keyboard Shortcuts](../../wiki/Keyboard-Shortcuts) and [Troubleshooting and FAQ](../../wiki/Troubleshooting-and-FAQ)
 
 ## Getting started
 
-BurnCraft is currently built from source. It runs on **Windows** 10 and 11, **macOS** and **Linux** (tested on Ubuntu 22.04).
+Prebuilt packages for **Windows** 10 and 11, **macOS** (universal) and **Linux** are published on the [Releases page](../../releases/latest). The source also builds on all three platforms; the Linux build is tested on Ubuntu 22.04.
 
 ### Requirements
 
@@ -278,7 +288,7 @@ cargo run -p burncraft --release
 
 The executable ends up at `target/release/burncraft.exe` (Windows) or `target/release/burncraft` (macOS and Linux).
 
-On Windows the exe is self-contained: copy `burncraft.exe` to any 64-bit Windows 10 or 11 PC and run it. Rust, Visual Studio and the Visual C++ Redistributable are not needed there (the C runtime is built in; see `.cargo/config.toml`). If it can't start, it shows why and writes `crash.log` to `%APPDATA%\BurnCraft\data`. If the graphics driver doesn't support DirectX 12 or Vulkan it switches to OpenGL by itself; set `BURNCRAFT_RENDERER=gl` to use OpenGL from the start.
+On Windows the exe is self-contained: copy `burncraft.exe` to any 64-bit Windows 10 or 11 PC and run it. Rust, Visual Studio and the Visual C++ Redistributable are not needed there (the C runtime is built in; see `.cargo/config.toml`). If it can't start, it shows why and writes `crash.log` to `%APPDATA%\BurnCraft\data`. If the graphics driver doesn't support DirectX 12 or Vulkan it switches to OpenGL by itself; set `BURNCRAFT_RENDERER=gl` to use OpenGL from the start. The packaged zip also contains the illustrated PDF user manual and the changelog.
 
 **macOS app:** to get a `BurnCraft.app` you can double-click, keep in Applications and the Dock, and that opens without a Terminal window, run:
 
@@ -321,7 +331,7 @@ Find My Laser, file import and the camera have been checked on all three. Galvo 
 
 ## Connecting your laser
 
-Open **Devices** in the Laser panel (or from the toolbar) and add your machine: **Find My Laser** finds lasers plugged in by USB (GRBL, Marlin, Smoothieware, Ruida) and sets the port and baud rate, plus the work area for GRBL boards (from their `$130` and `$131` settings); **Create Manually** walks through controller, connection, size and origin step by step, with **Read from machine** to fetch the work area. Select the machine in the list, then click **Connect**.
+Open **Devices** in the Laser panel (or from the toolbar) and add your machine: **Find My Laser** finds lasers plugged in by USB (GRBL, Marlin, Smoothieware, Ruida) and sets the port and baud rate, plus the work area for GRBL boards (from their `$130` and `$131` settings); **Create Manually** walks through controller, connection, size and origin step by step, with **Read from machine** to fetch the work area. Select the machine in the list, then click **Connect**. Set **Laser spot** to the focused beam's width: fill previews draw each scan line or contour at that width, so what you see is how wide the burn will be. **Fill spacing** chooses between each layer's interval and an overlap percentage worked out from the spot (25 % overlap = spacing of 75 % of the spot).
 
 <details>
 <summary><b>Ruida (most CO2 lasers)</b></summary>
@@ -439,9 +449,18 @@ The app icon is drawn in code by [`crates/burncraft/build.rs`](crates/burncraft/
 
 Contributions are welcome. Please run the tests and clippy before opening a pull request, and say which hardware (if any) you tested on.
 
+### Releases
+
+Pull requests to `main` build Windows, macOS and Linux packages on GitHub Actions. Merging to
+`main` bumps the patch version, rebuilds the PDF manual and publishes a GitHub release. Public
+repositories use the standard GitHub-hosted runners for free. See
+[`docs/RELEASING.md`](docs/RELEASING.md) for the workflow, version rules and the branch-protection
+settings.
+
 ## Roadmap
 
 - [ ] Hardware validation of Ruida over USB, the G-code and galvo drivers, and the camera overlay
+- [ ] Read and use speed limits and spot sizes from controllers other than GRBL (Ruida, galvo, LaserPecker), and improve the UX around capped speeds; needs testing on real machines. GRBL's X/Y max rates (`$110`/`$111`) already cap speed settings, but GRBL does not report the laser dot size, so it is entered by hand.
 - [x] Rotary attachments (roller and chuck)
 - [x] Box and living-hinge generator
 - [x] Remote monitoring from a phone
@@ -451,7 +470,7 @@ Contributions are welcome. Please run the tests and clippy before opening a pull
 - [x] Warp/deform tools
 - [ ] Print-and-cut
 - [ ] Galvo hatch fills, lens correction files and rotary
-- [ ] Prebuilt downloads for Windows, macOS and Linux
+- [x] Prebuilt downloads for Windows, macOS and Linux
 - [ ] More controllers (Trocen, TopWisdom, EZCad3, BSL), if their protocols become publicly documented
 
 ## Safety

@@ -57,6 +57,8 @@ pub struct ViewPrefs {
     pub y_up: bool,
     /// Selection point used by the edit bar (0..9, row-major from the top-left; 4 = centre).
     pub anchor: usize,
+    /// Preview: show rapid moves between cuts.
+    pub preview_show_travel: bool,
     pub allow_move: bool,
     pub allow_size: bool,
     pub allow_rotate: bool,
@@ -78,6 +80,7 @@ impl Default for ViewPrefs {
             show_rulers: true,
             y_up: true,
             anchor: 4,
+            preview_show_travel: true,
             allow_move: true,
             allow_size: true,
             allow_rotate: true,
@@ -148,6 +151,8 @@ pub struct BurnCraftApp {
     pub(crate) cuts_tab: CutsTab,
     pub(crate) laser_tab: LaserTab,
     pub(crate) show_settings: bool,
+    /// The About BurnCraft window is open.
+    pub(crate) show_about: bool,
     pub(crate) show_devices: bool,
     pub(crate) show_rotary: bool,
     /// The Parameters & Constraints window is open.
@@ -263,6 +268,7 @@ impl BurnCraftApp {
             cuts_tab: CutsTab::Layers,
             laser_tab: LaserTab::Laser,
             show_settings: false,
+            show_about: false,
             // A first run has no machine yet: open Devices so the user can add theirs.
             show_devices: !laser_has_machine,
             show_rotary: false,
@@ -678,6 +684,11 @@ impl BurnCraftApp {
             let to = Point::new((w - b.width()) / 2.0, (h - b.height()) / 2.0);
             edit::move_to(&mut self.doc, ids, to);
         }
+        // Show what was just imported: the Preview fits the job, and so should the canvas, or a
+        // large import can look partly missing at the edge of the current view.
+        if let Some(imported) = self.doc.bounds_of(ids.iter().copied()) {
+            self.canvas.zoom_to(imported.inflate(10.0, 10.0));
+        }
     }
 
     /// The size (mm) a picture is placed at: 150 DPI, at most 200 mm on its long side, and
@@ -1034,7 +1045,19 @@ impl BurnCraftApp {
         if only.is_some_and(|s| s.is_empty()) {
             return Err("\"Cut selected only\" is on, but nothing is selected.".into());
         }
-        Ok(bc_job::build(&self.evaluated_doc()?, only, self.laser.build_options()))
+        let mut job = bc_job::build(&self.evaluated_doc()?, only, self.laser.build_options());
+        self.cap_job_speed(&mut job);
+        Ok(job)
+    }
+
+    /// Keeps every layer at or below the fastest speed the machine reports.
+    /// TODO(ux): say so (and let the user choose) instead of quietly lowering a layer's speed;
+    /// the controls already stop speeds being set higher, this covers values set before connecting.
+    fn cap_job_speed(&self, job: &mut bc_job::Job) {
+        let Some(max) = self.laser.max_speed() else { return };
+        for layer in &mut job.layers {
+            layer.settings.speed = layer.settings.speed.min(max);
+        }
     }
 
     /// Outlines items found by the camera as rectangles on tool layer Tool1 (jig slots), selected.
@@ -1158,7 +1181,11 @@ impl BurnCraftApp {
                 let item = &self.queue.items[i];
                 let title = format!("Burn {} (copy {} of {})?\n\nLoad the material first.", item.name, item.done + 1, item.copies);
                 let job = match self.evaluate(&item.doc) {
-                    Ok(doc) => bc_job::build(&doc, None, self.laser.build_options()),
+                    Ok(doc) => {
+                        let mut job = bc_job::build(&doc, None, self.laser.build_options());
+                        self.cap_job_speed(&mut job);
+                        job
+                    }
                     Err(e) => return self.error(e),
                 };
                 if job.is_empty() {
@@ -1285,7 +1312,7 @@ impl BurnCraftApp {
         let bed = self.doc.bed_size;
         let result = self.design_job().and_then(|job| match action {
             LaserAction::Preview => {
-                self.preview = Some(Preview::new(job, "design".into(), self.laser.settings.rapid_speed));
+                self.preview = Some(Preview::new(job, "design".into(), self.laser.settings.rapid_speed, self.prefs.preview_show_travel));
                 Ok(())
             }
             LaserAction::Frame | LaserAction::Lp2Frame(_) => {
@@ -1480,7 +1507,7 @@ impl BurnCraftApp {
                     }
                 });
                 ui.separator();
-                for c in [BreakApart, AutoJoin, ClosePaths, ReversePath, ReverseCutDirection, ResetCutStart, RoundCorners, TextOnPath, CopyAlongPath, Warp, Simplify, Blend, ClipToShape] {
+                for c in [BreakApart, CloseShape, AutoJoin, ClosePaths, ReversePath, ReverseCutDirection, ResetCutStart, RoundCorners, TextOnPath, CopyAlongPath, Warp, Simplify, Blend, ClipToShape] {
                     self.command_item(ui, c);
                 }
                 ui.separator();
@@ -1500,6 +1527,7 @@ impl BurnCraftApp {
                     self.command_item(ui, c);
                 }
             }).response);
+            bar.push(ui.menu_button("External Tools", |ui| self.external_menu(ui)).response);
             bar.push(ui.menu_button("Laser", |ui| {
                 for c in [CheckDesign, Preview, Frame, Start, RunInSections, ProductionQueue, GoToOrigin, RotarySetup, MachineSettings] {
                     self.command_item(ui, c);
@@ -1576,8 +1604,36 @@ impl BurnCraftApp {
                     }
                 });
             }).response);
+            bar.push(ui.menu_button("Help", |ui| {
+                if ui.button("About BurnCraft").clicked() {
+                    self.show_about = true;
+                    ui.close();
+                }
+                if ui.button("Help guide").on_hover_text("Open the online BurnCraft manual").clicked() {
+                    crate::external::open_url("https://github.com/DnG-Crafts/BurnCraft/wiki");
+                    ui.close();
+                }
+            }).response);
+            // The version, at the far right of the menu bar. Clicking it opens About.
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.add(egui::Label::new(egui::RichText::new(crate::build_info::version_label()).weak()).sense(egui::Sense::click()))
+                    .on_hover_text("About this build: which fork and revision it came from")
+                    .clicked()
+                {
+                    self.show_about = true;
+                }
+            });
             switch_menu_on_hover(ui, &bar);
         });
+    }
+
+    /// The External Tools menu: one entry, opening the public boxes.py site.
+    fn external_menu(&mut self, ui: &mut egui::Ui) {
+        let tip = "Opens the public boxes.py box generator in your browser.\n\nboxes.py is a separate project by Florian Festi and contributors (GPL-3.0-or-later). BurnCraft is not affiliated with it; we just love what they made and take no credit for their work.";
+        if ui.button("boxes.py").on_hover_text(tip).clicked() {
+            crate::external::open_url(crate::external::BOXES_SITE);
+            ui.close();
+        }
     }
 
     /// The canvas right-click menu.
@@ -1587,6 +1643,9 @@ impl BurnCraftApp {
             self.command_item(ui, c);
         }
         self.move_to_layer_menu(ui);
+        ui.separator();
+        // The one repair that matters for a line that won't fill or cut as an outline.
+        self.command_item(ui, CloseShape);
         ui.separator();
         for c in [Group, Ungroup, Lock, Unlock] {
             self.command_item(ui, c);
@@ -1602,7 +1661,7 @@ impl BurnCraftApp {
             }
         });
         ui.menu_button("Shape", |ui| {
-            for c in [Boolean(BooleanOp::Union), Boolean(BooleanOp::Subtract), Boolean(BooleanOp::Intersect), Offset, ConvertToPath, BreakApart, AutoJoin, ClosePaths, ReversePath] {
+            for c in [Boolean(BooleanOp::Union), Boolean(BooleanOp::Subtract), Boolean(BooleanOp::Intersect), Offset, ConvertToPath, BreakApart, CloseShape, AutoJoin, ClosePaths, ReversePath] {
                 self.command_item(ui, c);
             }
         });
@@ -1614,6 +1673,48 @@ impl BurnCraftApp {
         }
         ui.separator();
         self.command_item(ui, ZoomToSelection);
+    }
+
+    /// Which fork and revision this binary was built from, and where the original code lives.
+    fn about_window(&mut self, ctx: &egui::Context) {
+        use crate::build_info;
+        let mut open = self.show_about;
+        crate::dialogs::centered(ctx, "About BurnCraft")
+            .open(&mut open)
+            .resizable(false)
+            .collapsible(false)
+            .show(ctx, |ui| {
+                ui.heading("BurnCraft");
+                ui.label(format!("Version {}", build_info::VERSION));
+                if build_info::UNOFFICIAL {
+                    ui.colored_label(ui.visuals().warn_fg_color, "Unofficial build");
+                }
+                ui.add_space(6.0);
+                ui.label("Built from the waltersenekal fork:");
+                if ui.link("github.com/waltersenekal/BurnCraft").clicked() {
+                    crate::external::open_url(build_info::FORK_URL);
+                }
+                if build_info::BRANCH == "unknown" || build_info::COMMIT == "unknown" {
+                    ui.label("Branch and commit unavailable in this build.");
+                } else {
+                    ui.horizontal(|ui| {
+                        ui.label("Branch:");
+                        ui.monospace(build_info::BRANCH);
+                        ui.separator();
+                        ui.label("Commit:");
+                        ui.monospace(build_info::COMMIT);
+                    });
+                }
+                ui.separator();
+                ui.label("Original project and code:");
+                if ui.link("github.com/DnG-Crafts/BurnCraft").clicked() {
+                    crate::external::open_url(build_info::ORIGINAL_URL);
+                }
+                ui.add_space(6.0);
+                ui.label("BurnCraft is free software under the GNU GPL v3.0 or later, with no warranty.");
+                ui.label("The waltersenekal fork is not the original project; the link above has the original source.");
+            });
+        self.show_about = open;
     }
 
     /// The Settings window (view and editing preferences).
@@ -1970,8 +2071,10 @@ impl BurnCraftApp {
             Dialog::MaterialTest(t) => {
                 let bed = self.doc.bed_size;
                 t.speed = self.laser.speed(self.prefs.units);
+                t.max_speed = self.laser.max_speed();
+                t.fill_interval = self.laser.settings.fill_interval();
                 match t.ui(ctx, self.laser.device.connected) {
-                    Some(TestAction::Preview) => self.preview = Some(Preview::new(t.job(&self.fonts), "material test".into(), self.laser.settings.rapid_speed)),
+                    Some(TestAction::Preview) => self.preview = Some(Preview::new(t.job(&self.fonts), "material test".into(), self.laser.settings.rapid_speed, self.prefs.preview_show_travel)),
                     Some(TestAction::Frame) => {
                         if let Err(e) = self.laser.frame(&t.job(&self.fonts), bed) {
                             self.error(e);
@@ -1990,7 +2093,7 @@ impl BurnCraftApp {
                 use crate::dialogs::SectionAction;
                 let bed = self.doc.bed_size;
                 match d.ui(ctx, bed, self.laser.device.connected) {
-                    Some(SectionAction::Preview(k)) => self.preview = Some(Preview::new(d.section(k), format!("section {}", k + 1), self.laser.settings.rapid_speed)),
+                    Some(SectionAction::Preview(k)) => self.preview = Some(Preview::new(d.section(k), format!("section {}", k + 1), self.laser.settings.rapid_speed, self.prefs.preview_show_travel)),
                     Some(SectionAction::Frame(k)) => {
                         if let Err(e) = self.laser.absolute(|l| l.frame(&d.section(k), bed)) {
                             self.error(e);
@@ -2336,6 +2439,10 @@ impl BurnCraftApp {
             }
             None => {}
         }
+        // Remember the preview's Show travel choice for the next preview.
+        if let Some(p) = &self.preview {
+            self.prefs.preview_show_travel = p.show_travel;
+        }
     }
 
     fn apply_canvas_actions(&mut self, actions: Vec<CanvasAction>) {
@@ -2561,6 +2668,8 @@ impl eframe::App for BurnCraftApp {
         self.canvas.show_rulers = self.prefs.show_rulers;
         self.canvas.smart_guides = self.prefs.smart_guides;
         self.canvas.burn_preview = self.prefs.burn_preview;
+        self.canvas.spot_mm = self.laser.settings.spot_size;
+        self.canvas.fill_interval = self.laser.settings.fill_interval();
         self.canvas.units = self.prefs.units;
         self.canvas.y_up = self.prefs.y_up;
         self.canvas.allow_move = self.prefs.allow_move;
@@ -2628,6 +2737,7 @@ impl eframe::App for BurnCraftApp {
         self.cut_editor_window(&ctx);
         self.remove_layer_window(&ctx);
         self.settings_window(&ctx);
+        self.about_window(&ctx);
         self.laser.grbl_config_window(&ctx);
         if self.show_rotary {
             let mut open = true;

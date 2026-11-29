@@ -5,7 +5,7 @@
 //! back to paths made of closed polylines.
 
 use crate::{flatten, BezPath, Point};
-use geo::{BooleanOps, Buffer, Coord, LineString, MultiPolygon, Polygon};
+use geo::{Area, BooleanOps, BoundingRect, Buffer, Coord, LineString, MultiPolygon, Polygon};
 
 /// Flattening tolerance for region operations, in mm.
 const TOLERANCE: f64 = 0.01;
@@ -88,6 +88,68 @@ pub fn boolean_polygons(paths: &[BezPath], op: BooleanOp) -> Option<BezPath> {
     Some(region_to_path(&result))
 }
 
+/// The filled region of a set of closed shapes: their union, except that a shape lying entirely
+/// inside an odd number of others is a hole. Outlines are often drawn one inside another (a DXF
+/// ring as two separate circles, or the concentric lines of a drawing), and filling means "stop at
+/// the next line", not swallowing it. Shapes that only overlap are merged, not cancelled.
+pub fn fill_region(paths: &[BezPath]) -> MultiPolygon<f64> {
+    let regions: Vec<MultiPolygon<f64>> = paths.iter().map(region).filter(|r| !r.0.is_empty()).collect();
+    let extents: Vec<Option<(geo::Rect<f64>, f64)>> = regions.iter().map(|r| r.bounding_rect().map(|b| (b, r.unsigned_area()))).collect();
+    // Shapes copied exactly (DXF files often repeat an outline per colour or layer) are one
+    // boundary, not two: count each distinct region once when working out the nesting.
+    let same = |a: usize, b: usize| -> bool {
+        let (Some((ba, oa)), Some((bb, ob))) = (extents[a], extents[b]) else { return false };
+        if (oa - ob).abs() > oa.abs().max(ob.abs()) * 1e-9 + 1e-12 {
+            return false;
+        }
+        let e = TOLERANCE;
+        if (ba.min().x - bb.min().x).abs() > e || (ba.min().y - bb.min().y).abs() > e || (ba.max().x - bb.max().x).abs() > e || (ba.max().y - bb.max().y).abs() > e {
+            return false;
+        }
+        regions[a].difference(&regions[b]).0.is_empty() && regions[b].difference(&regions[a]).0.is_empty()
+    };
+    let mut canonical: Vec<usize> = Vec::with_capacity(regions.len());
+    for i in 0..regions.len() {
+        let first = (0..i).find(|&j| canonical[j] == j && same(j, i)).unwrap_or(i);
+        canonical.push(first);
+    }
+    let distinct: Vec<usize> = (0..regions.len()).filter(|&i| canonical[i] == i).collect();
+    let inside = |outer: usize, inner: usize| -> bool {
+        let (Some((ob, oa)), Some((ib, ia))) = (extents[outer], extents[inner]) else { return false };
+        if oa <= ia * (1.0 + 1e-9) {
+            return false;
+        }
+        // Cheap rejection: a shape inside another lies inside its bounding box.
+        let e = TOLERANCE;
+        if ib.min().x < ob.min().x - e || ib.min().y < ob.min().y - e || ib.max().x > ob.max().x + e || ib.max().y > ob.max().y + e {
+            return false;
+        }
+        regions[inner].difference(&regions[outer]).0.is_empty()
+    };
+    let depth: Vec<usize> = (0..regions.len())
+        .map(|i| distinct.iter().filter(|&&j| j != canonical[i] && inside(j, i)).count())
+        .collect();
+    // Even-odd by nesting: the outermost outlines fill, the ones inside them cut holes, the ones
+    // inside those fill again, and so on.
+    let max_depth = depth.iter().copied().max().unwrap_or(0);
+    let mut filled = MultiPolygon::new(vec![]);
+    for d in 0..=max_depth {
+        let level = distinct.iter().filter(|&&i| depth[i] == d).fold(MultiPolygon::new(vec![]), |acc, &i| acc.union(&regions[i]));
+        filled = match d {
+            0 => level,
+            d if d % 2 == 1 => filled.difference(&level),
+            _ => filled.union(&level),
+        };
+    }
+    filled
+}
+
+/// [`fill_region`] as a path of outer rings and holes. `None` if nothing is left to fill.
+pub fn fill_path(paths: &[BezPath]) -> Option<BezPath> {
+    let out = region_to_path(&fill_region(paths));
+    (!out.elements().is_empty()).then_some(out)
+}
+
 /// Offsets the closed region of `path` outward (positive) or inward (negative) by `distance` mm, with round corners.
 pub fn offset(path: &BezPath, distance: f64) -> Option<BezPath> {
     let r = region(path);
@@ -96,6 +158,42 @@ pub fn offset(path: &BezPath, distance: f64) -> Option<BezPath> {
     }
     let out = region_to_path(&r.buffer(distance));
     (!out.elements().is_empty()).then_some(out)
+}
+
+/// How much an offset-fill step may simplify the ring it works from, in mm. Below what the laser
+/// can show, and enough to drop the tiny slivers where imported outlines nearly coincide.
+const OFFSET_FILL_SIMPLIFY: f64 = 0.02;
+
+/// Rings for an offset (contour) fill: the region of `path` offset inward by `interval` mm, then
+/// inward again, until nothing is left (or `max_rings`). The first ring is half an interval in,
+/// so it does not sit on the outline.
+///
+/// Each step works from the previous ring, simplified first. Offsetting the original region again
+/// for every ring gets slower with every step on outlines that nearly coincide (duplicated DXF
+/// layers, say), until it stalls; stepping and simplifying keeps it quick.
+pub fn inward_rings(path: &BezPath, interval: f64, max_rings: usize) -> Vec<BezPath> {
+    use geo::Simplify;
+    let mut out = Vec::new();
+    let mut current = region(path);
+    let step = interval.max(1e-6);
+    let mut distance = step / 2.0;
+    for _ in 0..max_rings {
+        if current.0.is_empty() {
+            break;
+        }
+        let next = current.simplify(OFFSET_FILL_SIMPLIFY).buffer(-distance);
+        if next.0.is_empty() {
+            break;
+        }
+        let ring = region_to_path(&next);
+        if ring.elements().is_empty() {
+            break;
+        }
+        out.push(ring);
+        current = next;
+        distance = step;
+    }
+    out
 }
 
 /// Stencil bridges: wherever the region has a hole (the middle of an O, A or B), cuts a strip
@@ -168,4 +266,43 @@ pub fn clip_lines(path: &BezPath, inside: &BezPath) -> BezPath {
 pub fn area(path: &BezPath) -> f64 {
     use geo::Area;
     region(path).unsigned_area()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ring(x0: f64, y0: f64, x1: f64, y1: f64) -> BezPath {
+        crate::polyline_path(&[Point::new(x0, y0), Point::new(x1, y0), Point::new(x1, y1), Point::new(x0, y1)], true)
+    }
+
+    #[test]
+    fn inward_rings_step_from_the_outline_to_the_middle() {
+        let rings = inward_rings(&ring(0.0, 0.0, 10.0, 10.0), 1.0, 1000);
+        // A 10 mm square: rings inset 0.5, 1.5, 2.5, 3.5 and 4.5 mm, then nothing.
+        assert_eq!(rings.len(), 5);
+        for (i, r) in rings.iter().enumerate() {
+            let side = 10.0 - 2.0 * (i as f64 + 0.5);
+            assert!((area(r) - side * side).abs() < 0.2, "ring {i}: area {} expected {}", area(r), side * side);
+        }
+    }
+
+    #[test]
+    fn inward_rings_stay_off_the_outline() {
+        // The first ring is half an interval in, so it has less area than the shape itself.
+        let rings = inward_rings(&ring(0.0, 0.0, 10.0, 10.0), 1.0, 1000);
+        assert!(area(&rings[0]) < 100.0);
+    }
+
+    #[test]
+    fn inward_rings_finish_with_almost_coincident_outlines() {
+        // Duplicated outlines a hair apart (as in DXF files exported per colour) used to make each
+        // step slower than the last, to the point of stalling. They still finish and step to the
+        // middle rather than spinning on the sliver between them.
+        let mut path = ring(0.0, 0.0, 20.0, 20.0);
+        path.extend(ring(0.001, 0.0, 20.001, 20.0).elements().iter().copied());
+        let rings = inward_rings(&path, 1.0, 1000);
+        assert!(rings.len() < 20, "{} rings", rings.len());
+        assert!(rings.iter().all(|r| area(r) < 400.0), "a ring grew instead of shrinking");
+    }
 }

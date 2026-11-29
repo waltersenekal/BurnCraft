@@ -3,18 +3,25 @@
 # which opens without a Terminal window.
 #
 #   sh scripts/macos-app.sh
+#   BINARY=target/release/burncraft-universal sh scripts/macos-app.sh
 #
-# The app ends up in target/release/BurnCraft.app. Drag it to Applications.
+# The app ends up in target/release/BurnCraft.app. Drag it to Applications. When BINARY is set,
+# that prebuilt executable is used instead of building the host architecture.
 set -e
 cd "$(dirname "$0")/.."
 
-cargo build --release -p burncraft
+if [ -z "${BINARY:-}" ]; then
+    cargo build --release -p burncraft
+    BINARY=target/release/burncraft
+fi
 
 VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
 APP=target/release/BurnCraft.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp target/release/burncraft "$APP/Contents/MacOS/burncraft"
+cp "$BINARY" "$APP/Contents/MacOS/burncraft"
+cp docs/manual/BurnCraft-User-Manual.pdf "$APP/Contents/Resources/BurnCraft-User-Manual.pdf"
+cp CHANGELOG.md "$APP/Contents/Resources/CHANGELOG.md"
 
 # The icon, at every size macOS asks for.
 ICONSET=target/release/BurnCraft.iconset
@@ -64,4 +71,5 @@ PLIST
 codesign --force --deep --sign - "$APP"
 
 echo "Built $APP"
+echo "The app bundle includes BurnCraft-User-Manual.pdf and CHANGELOG.md in Contents/Resources."
 echo "Drag it to Applications, or run: open \"$APP\""
