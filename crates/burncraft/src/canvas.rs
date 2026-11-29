@@ -882,8 +882,27 @@ impl Canvas {
             }
             let width = if selection.contains(&shape.id) { 2.5 } else { 1.2 };
             let stroke = Stroke::new(width, self.layer_color(doc, shape.layer).gamma_multiply(opacity));
-            for line in bc_geom::flatten(&path, 0.25 / self.view.zoom as f64) {
-                let pts: Vec<Pos2> = line.points.iter().map(|p| self.view.to_screen(origin, *p)).collect();
+            // Match the Preview's curve quality, not a zoom-dependent shortcut: at low zoom the
+            // old tolerance rounded tiny finger joints and curves into visible polygons. Also drop
+            // points that land on the same screen pixel: egui's joins misbehave on repeated points,
+            // and boxes.py's burn offsets are smaller than a pixel when zoomed out.
+            let tolerance = (0.05 / self.view.zoom as f64).clamp(0.005, 0.03);
+            for line in bc_geom::flatten(&path, tolerance) {
+                let mut pts: Vec<Pos2> = Vec::with_capacity(line.points.len());
+                for p in &line.points {
+                    let at = self.view.to_screen(origin, *p);
+                    if pts.last().is_none_or(|last: &Pos2| last.distance(at) > 0.02) {
+                        pts.push(at);
+                    }
+                }
+                if line.closed && pts.len() > 2 && pts[0].distance(*pts.last().unwrap()) <= 0.02 {
+                    pts.pop();
+                }
+                let pts = straighten(pts, line.closed);
+                let minimum = if line.closed { 3 } else { 2 };
+                if pts.len() < minimum {
+                    continue;
+                }
                 if line.closed {
                     painter.add(egui::Shape::closed_line(pts, stroke));
                 } else {
@@ -2173,4 +2192,47 @@ fn marquee_pick(doc: &Document, start: Point, end: Point) -> Vec<u64> {
         })
         .map(|s| s.id)
         .collect()
+}
+
+/// Drops points that don't change direction, including exact reversals. Egui's miter joins divide
+/// by the cross product of adjacent edges; a collinear point (common in SVG/DXF outlines, and in
+/// mirrored copies of the same outline) makes that zero, and whole edges can disappear.
+fn straighten(mut points: Vec<Pos2>, closed: bool) -> Vec<Pos2> {
+    let collinear = |a: Pos2, b: Pos2, c: Pos2| {
+        let (ab, bc) = (b - a, c - b);
+        let cross = ab.x * bc.y - ab.y * bc.x;
+        let scale = ab.length() * bc.length();
+        scale > 0.0 && cross.abs() < 0.001 * scale
+    };
+    if closed {
+        while points.len() > 3 {
+            let n = points.len();
+            let mut removed = false;
+            for i in 0..n {
+                if collinear(points[(i + n - 1) % n], points[i], points[(i + 1) % n]) {
+                    points.remove(i);
+                    removed = true;
+                    break;
+                }
+            }
+            if !removed {
+                break;
+            }
+        }
+    } else {
+        let mut out: Vec<Pos2> = Vec::with_capacity(points.len());
+        for p in points {
+            out.push(p);
+            while out.len() >= 3 {
+                let n = out.len();
+                if collinear(out[n - 3], out[n - 2], out[n - 1]) {
+                    out.remove(n - 2);
+                } else {
+                    break;
+                }
+            }
+        }
+        points = out;
+    }
+    points
 }
