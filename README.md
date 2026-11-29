@@ -61,6 +61,7 @@ It drives **Ruida** DSP controllers (most CO2 lasers), **G-code** machines (GRBL
 - **Variable text:** serial numbers, dates and CSV merge for batches of tags, labels and name plates.
 - **Camera overlay:** line up designs on the material using a webcam over the bed.
 - **Box generator:** finger-jointed boxes and living hinges, sized by inside or outside dimensions, with kerf compensation.
+- **External tools:** **External Tools → boxes.py** opens the public [boxes.py](https://boxes.hackerspace-bamberg.de/) box generator in your browser. BurnCraft is not affiliated with boxes.py — we just love what they made and take no credit for their work.
 - **Rotary support:** engrave around tumblers, glasses and other cylinders with a roller or chuck.
 - **Remote monitoring:** watch progress, time left and the camera from your phone, and pause or stop the job.
 - **Fast and self-contained:** a single native executable with no runtime to install.
@@ -210,6 +211,10 @@ If you run BurnCraft on any of the untested controllers, a report of how it went
 - **Import LightBurn device files** (`.lbdev`, `.lbzip`): the work area, origin, baud rate, port, full-power S value, start/end G-code, M7 air assist, DTR, home-on-connect and macros all carry over.
 - **Export and import BurnCraft device files** (`.bcdev`): one machine or the whole list, with every setting, to move to another computer or keep as a backup.
 - **G-code options:** start/end G-code added to every job, M7 instead of M8 for air assist, DTR on or off, home on connect.
+
+### External tools
+
+- **boxes.py:** **External Tools → boxes.py** opens the public [boxes.py](https://boxes.hackerspace-bamberg.de/) generator in your browser. BurnCraft is not associated with boxes.py; we are simply fans of their work and take no credit for it. boxes.py is GPL-3.0-or-later, by Florian Festi and contributors. To use a box, download the SVG from their site and import it with **File → Import**.
 
 ### Files
 

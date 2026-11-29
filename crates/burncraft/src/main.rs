@@ -14,6 +14,7 @@ mod desktop;
 mod diagnostics;
 mod dialogs;
 mod editbar;
+mod external;
 mod grbl_config;
 mod icons;
 mod toolbar;

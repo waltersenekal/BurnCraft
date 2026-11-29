@@ -1519,6 +1519,7 @@ impl BurnCraftApp {
                     self.command_item(ui, c);
                 }
             }).response);
+            bar.push(ui.menu_button("External Tools", |ui| self.external_menu(ui)).response);
             bar.push(ui.menu_button("Laser", |ui| {
                 for c in [CheckDesign, Preview, Frame, Start, RunInSections, ProductionQueue, GoToOrigin, RotarySetup, MachineSettings] {
                     self.command_item(ui, c);
@@ -1602,6 +1603,15 @@ impl BurnCraftApp {
             });
             switch_menu_on_hover(ui, &bar);
         });
+    }
+
+    /// The External Tools menu: one entry, opening the public boxes.py site.
+    fn external_menu(&mut self, ui: &mut egui::Ui) {
+        let tip = "Opens the public boxes.py box generator in your browser.\n\nboxes.py is a separate project by Florian Festi and contributors (GPL-3.0-or-later). BurnCraft is not affiliated with it; we just love what they made and take no credit for their work.";
+        if ui.button("boxes.py").on_hover_text(tip).clicked() {
+            crate::external::open_url(crate::external::BOXES_SITE);
+            ui.close();
+        }
     }
 
     /// The canvas right-click menu.
