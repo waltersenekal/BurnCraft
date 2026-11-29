@@ -5,7 +5,7 @@
 //! back to paths made of closed polylines.
 
 use crate::{flatten, BezPath, Point};
-use geo::{BooleanOps, Buffer, Coord, LineString, MultiPolygon, Polygon};
+use geo::{Area, BooleanOps, BoundingRect, Buffer, Coord, LineString, MultiPolygon, Polygon};
 
 /// Flattening tolerance for region operations, in mm.
 const TOLERANCE: f64 = 0.01;
@@ -86,6 +86,68 @@ pub fn boolean_polygons(paths: &[BezPath], op: BooleanOp) -> Option<BezPath> {
         BooleanOp::Intersect => acc.intersection(r),
     });
     Some(region_to_path(&result))
+}
+
+/// The filled region of a set of closed shapes: their union, except that a shape lying entirely
+/// inside an odd number of others is a hole. Outlines are often drawn one inside another (a DXF
+/// ring as two separate circles, or the concentric lines of a drawing), and filling means "stop at
+/// the next line", not swallowing it. Shapes that only overlap are merged, not cancelled.
+pub fn fill_region(paths: &[BezPath]) -> MultiPolygon<f64> {
+    let regions: Vec<MultiPolygon<f64>> = paths.iter().map(region).filter(|r| !r.0.is_empty()).collect();
+    let extents: Vec<Option<(geo::Rect<f64>, f64)>> = regions.iter().map(|r| r.bounding_rect().map(|b| (b, r.unsigned_area()))).collect();
+    // Shapes copied exactly (DXF files often repeat an outline per colour or layer) are one
+    // boundary, not two: count each distinct region once when working out the nesting.
+    let same = |a: usize, b: usize| -> bool {
+        let (Some((ba, oa)), Some((bb, ob))) = (extents[a], extents[b]) else { return false };
+        if (oa - ob).abs() > oa.abs().max(ob.abs()) * 1e-9 + 1e-12 {
+            return false;
+        }
+        let e = TOLERANCE;
+        if (ba.min().x - bb.min().x).abs() > e || (ba.min().y - bb.min().y).abs() > e || (ba.max().x - bb.max().x).abs() > e || (ba.max().y - bb.max().y).abs() > e {
+            return false;
+        }
+        regions[a].difference(&regions[b]).0.is_empty() && regions[b].difference(&regions[a]).0.is_empty()
+    };
+    let mut canonical: Vec<usize> = Vec::with_capacity(regions.len());
+    for i in 0..regions.len() {
+        let first = (0..i).find(|&j| canonical[j] == j && same(j, i)).unwrap_or(i);
+        canonical.push(first);
+    }
+    let distinct: Vec<usize> = (0..regions.len()).filter(|&i| canonical[i] == i).collect();
+    let inside = |outer: usize, inner: usize| -> bool {
+        let (Some((ob, oa)), Some((ib, ia))) = (extents[outer], extents[inner]) else { return false };
+        if oa <= ia * (1.0 + 1e-9) {
+            return false;
+        }
+        // Cheap rejection: a shape inside another lies inside its bounding box.
+        let e = TOLERANCE;
+        if ib.min().x < ob.min().x - e || ib.min().y < ob.min().y - e || ib.max().x > ob.max().x + e || ib.max().y > ob.max().y + e {
+            return false;
+        }
+        regions[inner].difference(&regions[outer]).0.is_empty()
+    };
+    let depth: Vec<usize> = (0..regions.len())
+        .map(|i| distinct.iter().filter(|&&j| j != canonical[i] && inside(j, i)).count())
+        .collect();
+    // Even-odd by nesting: the outermost outlines fill, the ones inside them cut holes, the ones
+    // inside those fill again, and so on.
+    let max_depth = depth.iter().copied().max().unwrap_or(0);
+    let mut filled = MultiPolygon::new(vec![]);
+    for d in 0..=max_depth {
+        let level = distinct.iter().filter(|&&i| depth[i] == d).fold(MultiPolygon::new(vec![]), |acc, &i| acc.union(&regions[i]));
+        filled = match d {
+            0 => level,
+            d if d % 2 == 1 => filled.difference(&level),
+            _ => filled.union(&level),
+        };
+    }
+    filled
+}
+
+/// [`fill_region`] as a path of outer rings and holes. `None` if nothing is left to fill.
+pub fn fill_path(paths: &[BezPath]) -> Option<BezPath> {
+    let out = region_to_path(&fill_region(paths));
+    (!out.elements().is_empty()).then_some(out)
 }
 
 /// Offsets the closed region of `path` outward (positive) or inward (negative) by `distance` mm, with round corners.

@@ -70,20 +70,36 @@ fn with_overscan(segments: Vec<JobPath>, overscan: f64) -> Vec<JobPath> {
     out
 }
 
-/// Scan segments covering the union of the closed shapes.
-pub(crate) fn fill_paths(shapes: &[&Shape], settings: &Layer) -> Vec<JobPath> {
+/// Scan segments covering the union of the closed shapes, with outlines nested inside others
+/// left as holes (so a fill stops at the next line). Used by the job and by the canvas, which
+/// draws the fill at the laser's real line width.
+pub fn fill_paths(shapes: &[&Shape], settings: &Layer) -> Vec<JobPath> {
     let closed: Vec<BezPath> = shapes.iter().filter(|s| s.is_closed()).map(|s| s.world_path()).collect();
     let region = match closed.len() {
         0 => return Vec::new(),
         1 => closed[0].clone(),
-        _ => bc_geom::ops::boolean(&closed, bc_geom::ops::BooleanOp::Union).unwrap_or_else(|| closed[0].clone()),
+        // Nested outlines become holes: drawing a circle inside a circle gives a ring, not a disc.
+        _ => bc_geom::ops::fill_path(&closed)
+            .or_else(|| bc_geom::ops::boolean(&closed, bc_geom::ops::BooleanOp::Union))
+            .unwrap_or_else(|| closed[0].clone()),
     };
     let interval = settings.interval.max(0.01);
     if settings.offset_fill {
         return offset_fill(&region, interval);
     }
-    let rings: Vec<Vec<Point>> = bc_geom::flatten(&region, OUTPUT_TOLERANCE).into_iter().filter(|l| l.closed).map(|l| l.points).collect();
-    let mut segments: Vec<JobPath> = angled_scanlines(&rings, interval, settings.bidirectional, settings.scan_angle).into_iter().map(JobPath::burn).collect();
+    let mut segments: Vec<JobPath> = Vec::new();
+    // Some contour rings round the edge first, then scan lines in what is left inside them.
+    let mut interior = region.clone();
+    let edge = settings.edge_contours as usize;
+    if edge > 0 {
+        segments = contour_rings(&region, interval, edge);
+        match bc_geom::ops::offset(&region, -(edge as f64) * interval) {
+            Some(inner) => interior = inner,
+            None => return with_overscan(segments, settings.overscan),
+        }
+    }
+    let rings: Vec<Vec<Point>> = bc_geom::flatten(&interior, OUTPUT_TOLERANCE).into_iter().filter(|l| l.closed).map(|l| l.points).collect();
+    segments.extend(angled_scanlines(&rings, interval, settings.bidirectional, settings.scan_angle).into_iter().map(JobPath::burn));
     if settings.cross_hatch {
         segments.extend(angled_scanlines(&rings, interval, settings.bidirectional, settings.scan_angle + 90.0).into_iter().map(JobPath::burn));
     }

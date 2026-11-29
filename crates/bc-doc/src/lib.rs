@@ -275,6 +275,10 @@ pub struct Layer {
     /// Fill with rings following the outline (contours) instead of scan lines.
     #[serde(default)]
     pub offset_fill: bool,
+    /// Fill: contour rings burned around the edge before scan lines fill the rest (0 = none).
+    /// `offset_fill` already fills with contours, so this only applies to scan-line fills.
+    #[serde(default)]
+    pub edge_contours: u32,
     /// Laser-off run-up before and after each fill/image line, in mm.
     #[serde(default)]
     pub overscan: f64,
@@ -348,6 +352,7 @@ impl Layer {
             scan_angle: 0.0,
             cross_hatch: false,
             offset_fill: false,
+            edge_contours: 0,
             overscan: 0.0,
             kerf: 0.0,
             tab_count: 0,

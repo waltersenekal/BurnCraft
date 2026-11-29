@@ -4,7 +4,8 @@
 //!   ordered (holes before the shapes that contain them, then nearest next
 //!   start point), split around tabs, and given lead-ins.
 //! - **Fill**: the union of the layer's closed shapes is scanned with lines at
-//!   the layer interval and angle (even-odd, so holes stay empty), optionally
+//!   the layer interval and angle (even-odd, so holes stay empty, and outlines
+//!   drawn inside others leave the space between them unfilled), optionally
 //!   cross-hatched, with laser-off overscan at each end.
 //! - **Image**: each image is resampled so one pixel = one interval, adjusted,
 //!   and dithered (or mapped to power levels in grayscale mode).

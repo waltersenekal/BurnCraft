@@ -826,6 +826,9 @@ impl BurnCraftApp {
                                 ui.radio_value(&mut l.offset_fill, true, "Offset (contours)");
                             });
                             ui.end_row();
+                            ui.label("Edge contours").on_hover_text("Burn this many contour rings round the edge first, then scan lines fill what is left (0 = scan lines all the way). Only for scan-line fill.");
+                            ui.add_enabled(!l.offset_fill, egui::DragValue::new(&mut l.edge_contours).range(0..=100));
+                            ui.end_row();
                         }
                     });
                 }
