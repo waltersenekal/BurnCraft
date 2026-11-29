@@ -8,6 +8,12 @@ This is the unofficial **waltersenekal fork**. The original project and source a
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.2.2] — 2026-11-29
+
+### Changed
+
+- Automated release build. See the GitHub release notes for the changes in this version.
+
 ## [0.2.1] — 2026-11-29
 
 ### Added
