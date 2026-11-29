@@ -1595,6 +1595,11 @@ impl BurnCraftApp {
                     }
                 });
             }).response);
+            // The version, at the far right of the menu bar.
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.add(egui::Label::new(egui::RichText::new(format!("BurnCraft {}", env!("CARGO_PKG_VERSION"))).weak()))
+                    .on_hover_text("The version of BurnCraft you're running");
+            });
             switch_menu_on_hover(ui, &bar);
         });
     }
