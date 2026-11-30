@@ -263,7 +263,7 @@ You can also drag files onto the window to import them.
 
 ## Getting started
 
-Prebuilt packages for **Windows** 10 and 11, **macOS** (universal) and **Linux** are published on the [Releases page](../../releases/latest). The source also builds on all three platforms; the Linux build is tested on Ubuntu 22.04.
+Prebuilt packages for **Windows** 10 and 11 and **Linux** are published on the [Releases page](../../releases/latest). macOS is temporarily built from source with `scripts/macos-app.sh`; the source builds on all three platforms, and the Linux build is tested on Ubuntu 22.04.
 
 ### Requirements
 
@@ -451,11 +451,12 @@ Contributions are welcome. Please run the tests and clippy before opening a pull
 
 ### Releases
 
-Pull requests to `main` build Windows, macOS and Linux packages on GitHub Actions. Merging to
-`main` bumps the patch version, rebuilds the PDF manual and publishes a GitHub release. Public
+Pull requests to `main` build Windows and Linux packages on GitHub Actions. Merging to `main`
+bumps the patch version, rebuilds the PDF manual and publishes a GitHub release. macOS is
+temporarily disabled in CI and can be built from source with `scripts/macos-app.sh`. Public
 repositories use the standard GitHub-hosted runners for free. See
-[`docs/RELEASING.md`](docs/RELEASING.md) for the workflow, version rules and the branch-protection
-settings.
+[`docs/RELEASING.md`](docs/RELEASING.md) for the workflow, version rules and the
+branch-protection settings.
 
 ## Roadmap
 
@@ -470,7 +471,8 @@ settings.
 - [x] Warp/deform tools
 - [ ] Print-and-cut
 - [ ] Galvo hatch fills, lens correction files and rotary
-- [x] Prebuilt downloads for Windows, macOS and Linux
+- [x] Prebuilt downloads for Windows and Linux
+- [ ] Prebuilt macOS downloads (temporarily disabled; build from source with `scripts/macos-app.sh`)
 - [ ] More controllers (Trocen, TopWisdom, EZCad3, BSL), if their protocols become publicly documented
 
 ## Safety
