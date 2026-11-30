@@ -36,10 +36,11 @@ jobs:
             os: windows-2022
             platform: windows
             artifact: burncraft-windows-x86_64
-          - name: macOS universal
-            os: macos-14
-            platform: macos
-            artifact: burncraft-macos-universal
+          # macOS is temporarily disabled. To re-enable it, add:
+          # - name: macOS universal
+          #   os: macos-15
+          #   platform: macos
+          #   artifact: burncraft-macos-universal
     env:
       CARGO_TERM_COLOR: always
       BURNCRAFT_BUILD_BRANCH: ${{ inputs.branch }}

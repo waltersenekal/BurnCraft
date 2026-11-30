@@ -124,7 +124,6 @@ jobs:
             Automated release for BurnCraft ${{ needs.prepare.outputs.version }}.
 
             - **Windows:** `BurnCraft-*-windows-x86_64.zip`
-            - **macOS:** `BurnCraft-*-macos-universal.zip` (Apple silicon and Intel)
             - **Linux:** `BurnCraft-*-linux-x86_64.tar.gz`
 
             Each archive includes the illustrated PDF user manual, README, changelog, licence and
@@ -132,9 +131,11 @@ jobs:
 
             Full changelog: https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md
 
-            Linux packages are built on Ubuntu 22.04. The macOS app is ad-hoc signed, and the
-            Windows executable is not code-signed; both systems may ask for confirmation on first
-            launch.
+            Linux packages are built on Ubuntu 22.04. The Windows executable is not code-signed;
+            Windows may ask for confirmation on first launch.
+
+            macOS builds are temporarily disabled. macOS users can build from source with
+            `scripts/macos-app.sh`; the source remains supported on macOS.
           files: artifacts/*
           fail_on_unmatched_files: true
           draft: false

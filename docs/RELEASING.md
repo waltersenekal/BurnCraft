@@ -1,20 +1,25 @@
 # Releases
 
-BurnCraft uses GitHub Actions to build and publish official binaries for Windows, macOS and
-Linux. The repository is public, so the standard GitHub-hosted runners are **free and unlimited**
-for this project, including the macOS runner. No self-hosted machine is needed.
+BurnCraft uses GitHub Actions to build and publish official binaries for Windows and Linux. The
+repository is public, so the standard GitHub-hosted runners are **free and unlimited** for this
+project. No self-hosted machine is needed.
+
+> **macOS is temporarily disabled in CI.** The source and `scripts/macos-app.sh` remain available
+> for local builds. To re-enable the release matrix, add the macOS entry back to
+> `.github/workflows/build.yml`; the macOS build steps and `scripts/package.py --platform macos`
+> are kept ready.
 
 ## What runs when
 
 ### Pull requests to `main`
 
-`.github/workflows/pull-request.yml` builds the pull request on all three operating systems:
+`.github/workflows/pull-request.yml` builds the pull request on:
 
 - Linux x86_64 (Ubuntu 22.04)
 - Windows x86_64
-- macOS universal (Apple silicon and Intel)
 
-The Linux job also runs `cargo test --workspace --locked`. The packages are attached to the
+The Linux job also runs `cargo test --workspace --locked`. macOS is not part of the CI matrix
+for now. The packages are attached to the
 workflow run so you can download and test them before merging. A pull request does not publish a
 release.
 
@@ -29,7 +34,7 @@ The pull request summary shows the current version and the version that merging 
 3. rebuilds the PDF manual with the new version;
 4. commits the bump to `main` as `chore(release): v0.2.2 [skip ci]`;
 5. creates the tag `v0.2.2`;
-6. builds and packages Windows, macOS and Linux;
+6. builds and packages Windows and Linux;
 7. publishes a GitHub release with the archives and `SHA256SUMS.txt`.
 
 The bump is deliberately done on `main` after review, not in an open pull request. This means an
@@ -95,13 +100,12 @@ Each release contains:
 | File | Contents |
 |---|---|
 | `BurnCraft-<version>-windows-x86_64.zip` | `burncraft.exe`, manual PDF, README, changelog, licence, notices, build info |
-| `BurnCraft-<version>-macos-universal.zip` | signed `BurnCraft.app` for Apple silicon and Intel, plus docs |
 | `BurnCraft-<version>-linux-x86_64.tar.gz` | `burncraft`, manual PDF, README, changelog, licence, notices, build info |
 | `SHA256SUMS.txt` | checksums for the archives |
 
-The macOS app is ad-hoc signed, not notarised with an Apple Developer certificate. Windows
-binaries are not code-signed. Windows SmartScreen and macOS Gatekeeper may ask for confirmation
-the first time; this is expected for an unofficial build.
+Windows binaries are not code-signed, so Windows SmartScreen may ask for confirmation the first
+time. This is expected for an unofficial build. A locally built macOS app is ad-hoc signed, not
+notarised with an Apple Developer certificate.
 
 ## Failure and re-runs
 
@@ -121,6 +125,7 @@ The same packaging script is used on every platform:
 ```bash
 python3 scripts/package.py --platform linux   --version 0.2.2 --binary target/release/burncraft
 python3 scripts/package.py --platform windows --version 0.2.2 --binary target/release/burncraft.exe
+# when macOS CI is re-enabled:
 python3 scripts/package.py --platform macos   --version 0.2.2 --app target/release/BurnCraft.app
 ```
 
