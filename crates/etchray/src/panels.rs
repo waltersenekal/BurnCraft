@@ -1508,16 +1508,16 @@ impl EtchRayApp {
         if let Some(i) = select {
             self.set_active_material(i);
         }
-        if let Some(i) = edit {
-            if let Some(material) = self.library.get(i).cloned() {
-                self.open_material_editor(Some(i), material);
-            }
+        if let Some(i) = edit
+            && let Some(material) = self.library.get(i).cloned()
+        {
+            self.open_material_editor(Some(i), material);
         }
-        if let Some(i) = copy {
-            if let Some(material) = self.library.get(i) {
-                self.material_name_prompt = Some(MaterialNameAction::Copy(i));
-                self.material_name_text = format!("{} copy", material.name);
-            }
+        if let Some(i) = copy
+            && let Some(material) = self.library.get(i)
+        {
+            self.material_name_prompt = Some(MaterialNameAction::Copy(i));
+            self.material_name_text = format!("{} copy", material.name);
         }
         if let Some(i) = delete {
             self.material_delete = Some(i);
@@ -1723,12 +1723,11 @@ impl EtchRayApp {
             }
             if self.material_editor.as_ref().is_some_and(|e| e.index == Some(index)) {
                 self.material_editor = None;
-            } else if let Some(editor) = &mut self.material_editor {
-                if let Some(i) = &mut editor.index
-                    && *i > index
-                {
-                    *i -= 1;
-                }
+            } else if let Some(editor) = &mut self.material_editor
+                && let Some(i) = &mut editor.index
+                && *i > index
+            {
+                *i -= 1;
             }
             self.status = format!("Deleted material \"{name}\"");
             self.material_delete = None;

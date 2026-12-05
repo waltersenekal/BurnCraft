@@ -102,7 +102,7 @@ jobs:
           tag_name: v${{ needs.prepare.outputs.version }}
           name: EtchRay ${{ needs.prepare.outputs.version }}
           body: |
-            **Unofficial build from the waltersenekal fork.**
+            **Official EtchRay release.**
 
             Automated release for EtchRay ${{ needs.prepare.outputs.version }}.
 

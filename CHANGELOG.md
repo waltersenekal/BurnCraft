@@ -2,11 +2,46 @@
 
 All notable changes to EtchRay are recorded here.
 
-This is the unofficial **waltersenekal fork**. The original project and source are at
-[DnG-Crafts/BurnCraft](https://github.com/DnG-Crafts/BurnCraft).
+This is the official EtchRay project. It began as a fork of BurnCraft; the original project and
+source are at [DnG-Crafts/BurnCraft](https://github.com/DnG-Crafts/BurnCraft).
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
+
+## [0.3.0] — 2026-12-05
+
+### Added
+
+- **Material library:** saved settings are now organised per material, for example `MDF 3 mm`,
+  `MDF 16 mm`, `Glass` and `Aluminium`, with separate **Line**, **Fill (scan line)**,
+  **Fill (contour)** and **Image** recipes. A **Default** material supplies the fallback for every
+  mode, and a material can opt out of any of them. Materials can be added, edited, copied,
+  deleted, imported and exported.
+- A material drop-down in the **Cuts / Layers** heading. Choosing a material applies its recipes
+  to every cutting layer, each according to its mode; new layers and **Move to Layer → New layer**
+  start from the active material.
+- **Colour schemes:** Original, EtchRay Dark, EtchRay Light and a Custom scheme, with matching
+  board themes.
+- **File → Settings** (`Ctrl+,`) for app and machine settings, with export and import.
+- New EtchRay icon set, including Linux desktop/theme icons and an `--install-desktop` helper.
+- Preview **Fill window** now remembers the floating window's position and size.
+
+### Changed
+
+- The project is fully rebranded as EtchRay, including the `etchray` app crate, the `er-*` library
+  crates, executable and package names, the site and the manual.
+- Old flat cut presets are migrated into the new material library on first launch; the selected
+  material is remembered between runs.
+- The release process now follows the release-branch workflow, with `AGENTS.md`,
+  `CONTRIBUTING.md`, a pull-request template and updated release documentation.
+- Release packaging and the manual now present EtchRay as the official project; the BurnCraft
+  lineage and GPL notices remain.
+
+### Fixed
+
+- Preview no longer loses its window position and size when switching **Fill window** on and off;
+  unticking it puts the window back where it was.
+- Linux desktops now show the EtchRay icon (Wayland theme icon and `.desktop` entry).
 
 ## [0.2.4] — 2026-12-05
 
@@ -39,8 +74,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Test-pattern improvements: an optional heading and border, fill-only speed/power cells, and
   speeds capped to the machine.
 - **External Tools → boxes.py**, with attribution and no bundled boxes.py code.
-- An **About EtchRay** window showing the unofficial fork, source branch, commit and a link to
-  the original project.
+- An **About EtchRay** window showing the source branch, commit and a link to the original
+  project.
 - A PDF user manual, this changelog and a repeatable manual build script.
 
 ### Changed
@@ -69,7 +104,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
-- First packaged Windows build of the unofficial EtchRay fork.
+- First packaged Windows build of the EtchRay fork.
 - Design workspace with drawing, node editing, text, path tools, booleans, offset, arrays,
   nesting and parametric constraints.
 - Layer modes for line, fill, fill + line and image work, with per-layer speed, power, passes,
@@ -85,6 +120,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
-The original EtchRay project is maintained at
-[DnG-Crafts/BurnCraft](https://github.com/DnG-Crafts/BurnCraft). This fork is unofficial and
-offers no warranty; see `LICENSE` and `NOTICE`.
+The original BurnCraft project is maintained at
+[DnG-Crafts/BurnCraft](https://github.com/DnG-Crafts/BurnCraft). EtchRay is an independent project
+and offers no warranty; see `LICENSE` and `NOTICE`.

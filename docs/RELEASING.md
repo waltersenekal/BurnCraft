@@ -130,7 +130,7 @@ Each release contains:
 | `SHA256SUMS.txt` | checksums for the archives |
 
 Windows binaries are not code-signed, so Windows SmartScreen may ask for confirmation the first
-time. This is expected for an unofficial build. A locally built macOS app is ad-hoc signed, not
+time. This is expected for an unsigned build. A locally built macOS app is ad-hoc signed, not
 notarised with an Apple Developer certificate.
 
 ## Failure and re-runs

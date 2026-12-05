@@ -72,7 +72,7 @@ def build_info(version: str, target: str, root: Path) -> str:
         lines.append(f"Rust:    {rust}")
     lines += [
         "",
-        "This is an unofficial build from the waltersenekal fork.",
+        "This is an official EtchRay build.",
         "Original project: https://github.com/DnG-Crafts/BurnCraft",
         "The illustrated user manual is EtchRay-User-Manual.pdf.",
         "",
