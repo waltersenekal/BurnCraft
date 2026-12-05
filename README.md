@@ -449,18 +449,21 @@ cargo run -p etchray                     # debug build (dependencies are still o
 
 The controller drivers are tested against simulated controllers: a fake Ruida on a local UDP socket, a fake GRBL serial link and a fake galvo USB board. So most of the stack can be worked on without a laser attached.
 
-The app icon is drawn in code by [`crates/etchray/build.rs`](crates/etchray/build.rs) and embedded in the executable at build time.
+The app icon is vector art in [`assets/brand/etchray.svg`](assets/brand/etchray.svg).
+`scripts/render-icon.sh` renders it to `assets/icons/`, and [`crates/etchray/build.rs`](crates/etchray/build.rs) embeds those PNGs in the executable at build time.
 
-Contributions are welcome. Please run the tests and clippy before opening a pull request, and say which hardware (if any) you tested on.
+Contributions are welcome from anyone. **Open pull requests against the current release branch (`release/V0_3_0`), never against `main`** — `main` only ever receives the release branch, at release time. [CONTRIBUTING.md](CONTRIBUTING.md) explains the branch model, what a pull request description must contain, and what testing evidence to include.
 
 ### Releases
 
-Pull requests to `main` build Windows and Linux packages on GitHub Actions. Merging to `main`
-bumps the patch version, rebuilds the PDF manual and publishes a GitHub release. macOS is
-temporarily disabled in CI and can be built from source with `scripts/macos-app.sh`. Public
-repositories use the standard GitHub-hosted runners for free. See
-[`docs/RELEASING.md`](docs/RELEASING.md) for the workflow, version rules and the
-branch-protection settings.
+`main` is the stable line; there is always exactly one open release branch (currently
+`release/V0_3_0`), and only that branch is merged into `main`. **That merge is the release**:
+GitHub Actions tags the commit, builds Windows and Linux, and publishes the GitHub release with
+the archives and checksums. The version bump, changelog entry and rebuilt PDF manual go into the
+release-branch pull request beforehand, so no automation commits to `main`. macOS is temporarily
+disabled in CI and can be built from source with `scripts/macos-app.sh`. See
+[`docs/RELEASING.md`](docs/RELEASING.md) for the workflow, version rules and the repository
+settings it needs.
 
 ## Roadmap
 
