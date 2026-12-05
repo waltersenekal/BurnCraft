@@ -31,19 +31,19 @@ jobs:
           - name: Linux x86_64
             os: ubuntu-22.04
             platform: linux
-            artifact: burncraft-linux-x86_64
+            artifact: etchray-linux-x86_64
           - name: Windows x86_64
             os: windows-2022
             platform: windows
-            artifact: burncraft-windows-x86_64
+            artifact: etchray-windows-x86_64
           # macOS is temporarily disabled. To re-enable it, add:
           # - name: macOS universal
           #   os: macos-15
           #   platform: macos
-          #   artifact: burncraft-macos-universal
+          #   artifact: etchray-macos-universal
     env:
       CARGO_TERM_COLOR: always
-      BURNCRAFT_BUILD_BRANCH: ${{ inputs.branch }}
+      ETCHRAY_BUILD_BRANCH: ${{ inputs.branch }}
       SOURCE_BRANCH: ${{ inputs.branch }}
     steps:
       - name: Check out source
@@ -105,7 +105,7 @@ jobs:
       - name: Build (Linux and Windows)
         if: matrix.platform != 'macos'
         shell: bash
-        run: cargo build --release -p burncraft --locked
+        run: cargo build --release -p etchray --locked
 
       - name: Build universal macOS app
         if: matrix.platform == 'macos'
@@ -114,14 +114,14 @@ jobs:
           MACOSX_DEPLOYMENT_TARGET: "11.0"
         run: |
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
-          cargo build --release -p burncraft --locked --target aarch64-apple-darwin
-          cargo build --release -p burncraft --locked --target x86_64-apple-darwin
+          cargo build --release -p etchray --locked --target aarch64-apple-darwin
+          cargo build --release -p etchray --locked --target x86_64-apple-darwin
           mkdir -p target/release
           lipo -create \
-            target/aarch64-apple-darwin/release/burncraft \
-            target/x86_64-apple-darwin/release/burncraft \
-            -output target/release/burncraft-universal
-          BINARY=target/release/burncraft-universal sh scripts/macos-app.sh
+            target/aarch64-apple-darwin/release/etchray \
+            target/x86_64-apple-darwin/release/etchray \
+            -output target/release/etchray-universal
+          BINARY=target/release/etchray-universal sh scripts/macos-app.sh
 
       - name: Package release
         shell: bash
@@ -129,11 +129,11 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           if [ "${{ matrix.platform }}" = "macos" ]; then
-            python scripts/package.py --platform macos --version "$VERSION" --app target/release/BurnCraft.app
+            python scripts/package.py --platform macos --version "$VERSION" --app target/release/EtchRay.app
           elif [ "${{ matrix.platform }}" = "windows" ]; then
-            python scripts/package.py --platform windows --version "$VERSION" --binary target/release/burncraft.exe
+            python scripts/package.py --platform windows --version "$VERSION" --binary target/release/etchray.exe
           else
-            python scripts/package.py --platform linux --version "$VERSION" --binary target/release/burncraft
+            python scripts/package.py --platform linux --version "$VERSION" --binary target/release/etchray
           fi
 
       - name: Upload release artifact
