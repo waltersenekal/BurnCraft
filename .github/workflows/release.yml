@@ -1,8 +1,8 @@
 name: Release
 
 on:
-  push:
-    branches: [main]
+  # Releases are manual: run this workflow from the Actions tab when you want one.
+  # Pushing to main no longer publishes a release.
   workflow_dispatch:
     inputs:
       part:
