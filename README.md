@@ -314,13 +314,7 @@ The zip is unsigned, so Windows SmartScreen may warn on first run.
 
 EtchRay has no telemetry and does not contact a EtchRay server. It uses the network only for a laser controller the user configures (for example Ruida over Ethernet) and for the optional remote-monitoring page on the local network. See [PRIVACY.md](PRIVACY.md) for the details.
 
-**Linux desktop icon:** Wayland compositors don't take a window's icon from the program itself; they look for a `.desktop` file whose name matches the window's app id. Started from a terminal without one, EtchRay shows the desktop's placeholder icon. Run EtchRay once with:
-
-```bash
-./target/release/etchray --install-desktop
-```
-
-It installs the menu entry and the icon in the usual sizes for your user, at `~/.local/share/applications/org.etchray.EtchRay.desktop` and `~/.local/share/icons/hicolor/*/apps/org.etchray.EtchRay.png`, then exits without opening a window — so it also works on a PC where the graphics driver can't start EtchRay. `./target/release/etchray --uninstall-desktop` removes them again; restart EtchRay (or launch it from the menu) afterwards. `sh scripts/linux-desktop.sh` does the same from a source checkout, and takes `--uninstall`.
+**Linux desktop icon:** Wayland compositors don't take a window's icon from the program itself; they look for a `.desktop` file whose name matches the window's app id. EtchRay installs that entry and the theme icons **automatically on the first launch**, so the panel and task bar show the EtchRay icon without any setup. If a placeholder still appears, run `./target/release/etchray --install-desktop` once — it writes the entry and exits without opening a window, so it also works on a PC where the graphics driver can't start EtchRay. Set `ETCHRAY_NO_DESKTOP_INSTALL=1` to keep EtchRay from writing a menu entry of its own (packaged installs are detected and left alone). `--uninstall-desktop` removes the entry and icons again; `sh scripts/linux-desktop.sh` does the same from a source checkout and takes `--uninstall`.
 
 ### Platform notes
 

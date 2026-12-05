@@ -62,9 +62,11 @@ bump is made on the release branch before the pull request; no workflow commits 
 
 ## Generated assets
 
-- Icons: `assets/brand/etchray.svg` → `scripts/render-icon.sh` (needs Inkscape **and**
-  ImageMagick) → `assets/icons/*.png`. `crates/etchray/build.rs` embeds them. Editing the PNGs
-  by hand is pointless; edit the SVG and re-render.
+- Icons: `crates/etchray/build.rs` rasterises `assets/brand/etchray.svg` with `resvg` at build
+  time (no Inkscape or ImageMagick) and writes the `.ico`, the Linux theme PNGs and the window
+  icon into `OUT_DIR`. Editing the artwork means editing the SVG; nothing needs re-rendering by
+  hand. `assets/icons/*.png` and `scripts/render-icon.sh` are the older pre-rendered pipeline and
+  are no longer read by the build.
 - Manual PDF: `scripts/build-manual.sh` with WeasyPrint (use a throwaway venv). Sources are
   `docs/manual/`; the PDF is a build product committed to the tree.
 
