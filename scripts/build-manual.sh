@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the BurnCraft user manual PDF from docs/manual/manual.html.
+# Builds the EtchRay user manual PDF from docs/manual/manual.html.
 #
 #   sh scripts/build-manual.sh
 #
@@ -10,7 +10,7 @@ set -eu
 cd "$(dirname "$0")/.."
 WEASYPRINT=${WEASYPRINT:-weasyprint}
 VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
-OUT=$(pwd -P)/docs/manual/BurnCraft-User-Manual.pdf
+OUT=$(pwd -P)/docs/manual/EtchRay-User-Manual.pdf
 
 if ! command -v "$WEASYPRINT" >/dev/null 2>&1; then
     echo "error: WeasyPrint is not installed or WEASYPRINT does not point at it." >&2
@@ -25,4 +25,4 @@ cp -R docs/manual/assets "$TMP/assets"
 sed "s/{{VERSION}}/$VERSION/g" docs/manual/manual.html > "$TMP/manual.html"
 sed "s/{{VERSION}}/$VERSION/g" docs/manual/manual.css > "$TMP/manual.css"
 "$WEASYPRINT" "$TMP/manual.html" "$OUT"
-echo "Built docs/manual/BurnCraft-User-Manual.pdf (BurnCraft $VERSION)"
+echo "Built docs/manual/EtchRay-User-Manual.pdf (EtchRay $VERSION)"

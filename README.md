@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/icon.png" alt="BurnCraft icon" width="128" height="128">
+  <img src="assets/icon.png" alt="EtchRay icon" width="128" height="128">
 </p>
 
-<h1 align="center">BurnCraft</h1>
+<h1 align="center">EtchRay</h1>
 
 <p align="center">
   <b>Design, prepare and run jobs on laser cutters and engravers. Free, fast, and written in Rust.</b>
@@ -15,20 +15,20 @@
   <img alt="Status: early development" src="https://img.shields.io/badge/status-early%20development-orange">
 </p>
 
-![BurnCraft: a design on four colour layers, the layer list, and the Art tab's shape library](assets/screenshots/main-window.png)
+![EtchRay: a design on four colour layers, the layer list, and the Art tab's shape library](assets/screenshots/main-window.png)
 
-BurnCraft is a desktop app for laser cutters and engravers. It covers the whole workflow in one window: draw or import a design, assign cut, fill and image settings by layer, preview the toolpath with a time estimate, then frame and run the job on the machine.
+EtchRay is a desktop app for laser cutters and engravers. It covers the whole workflow in one window: draw or import a design, assign cut, fill and image settings by layer, preview the toolpath with a time estimate, then frame and run the job on the machine.
 
 It drives **Ruida** DSP controllers (most CO2 lasers), **G-code** machines (GRBL, Marlin, Smoothieware, plus diode lasers like the LaserPecker LP2 Plus) and **galvo** fiber/UV/CO2 markers. It also opens **LightBurn** project files and device profiles, **RDWorks** projects and **LaserPecker Design Space** projects, so you can bring your existing work with you.
 
 > [!WARNING]
-> BurnCraft is in early development. Ruida over Ethernet has been run on real hardware (RDC6445G). The other drivers are tested against simulated controllers only. Lasers are dangerous: always supervise a running job, keep the lid closed, and keep a fire extinguisher nearby. See [Safety](#safety).
+> EtchRay is in early development. Ruida over Ethernet has been run on real hardware (RDC6445G). The other drivers are tested against simulated controllers only. Lasers are dangerous: always supervise a running job, keep the lid closed, and keep a fire extinguisher nearby. See [Safety](#safety).
 
 > [!TIP]
-> **New to BurnCraft?** The [Help guide](../../wiki) explains every feature step by step, from adding your laser to running your first job.
+> **New to EtchRay?** The [Help guide](../../wiki) explains every feature step by step, from adding your laser to running your first job.
 
 > [!NOTE]
-> **Unofficial build:** This repository is the [waltersenekal fork](https://github.com/waltersenekal/BurnCraft) of BurnCraft. The original project and code are at [DnG-Crafts/BurnCraft](https://github.com/DnG-Crafts/BurnCraft.git). Builds from this fork show **(unofficial)** beside the version, and **Help → About BurnCraft** shows the branch and commit they were compiled from.
+> **Lineage:** EtchRay began as a fork of [BurnCraft](https://github.com/DnG-Crafts/BurnCraft) by DnG-Crafts and continues as an independent project. The original code and copyright remain with its authors under the GPL-3.0; see [NOTICE](NOTICE).
 
 ---
 
@@ -55,7 +55,7 @@ It drives **Ruida** DSP controllers (most CO2 lasers), **G-code** machines (GRBL
 - **A full design environment:** shapes, paths, node editing, text in any installed font, booleans, offsets, arrays, nesting, alignment, barcodes and QR codes, image tracing.
 - **Layer-based cut settings:** Line, Fill, Fill + Line and Image modes with speed, power, passes, intervals, dithering, kerf, tabs, lead-ins, overscan and cross-hatching.
 - **Several controller families:** Ruida (Ethernet/USB), GRBL / Marlin / Smoothieware / custom G-code (USB serial), BJJCZ galvo boards (USB) and the LaserPecker 2 (USB).
-- **Machine profiles:** keep a list of lasers, switch between them, import LightBurn `.lbdev` device files and `.lbzip` exports (for example the ones LaserPecker publishes), and export your machines to BurnCraft `.bcdev` files to move them to another computer.
+- **Machine profiles:** keep a list of lasers, switch between them, import LightBurn `.lbdev` device files and `.lbzip` exports (for example the ones LaserPecker publishes), and export your machines to EtchRay `.bcdev` files to move them to another computer.
 - **Opens LightBurn files:** `.lbrn2` / `.lbrn` projects open with their layers, shapes, groups, images and editable text.
 - **Opens RDWorks files:** `.rld` projects saved by RDWorks V8 open with their layers (colour, mode, speed, power, output), lines and curves, text, pictures and groups.
 - **Opens LaserPecker Design Space files:** `.lp2` projects open with their shapes, text, pictures and groups on Fill, Picture, Line and Cut layers, with each layer's depth, power, passes and resolution.
@@ -64,7 +64,7 @@ It drives **Ruida** DSP controllers (most CO2 lasers), **G-code** machines (GRBL
 - **Variable text:** serial numbers, dates and CSV merge for batches of tags, labels and name plates.
 - **Camera overlay:** line up designs on the material using a webcam over the bed.
 - **Box generator:** finger-jointed boxes and living hinges, sized by inside or outside dimensions, with kerf compensation.
-- **External tools:** **External Tools → boxes.py** opens the public [boxes.py](https://boxes.hackerspace-bamberg.de/) box generator in your browser. BurnCraft is not affiliated with boxes.py — we just love what they made and take no credit for their work.
+- **External tools:** **External Tools → boxes.py** opens the public [boxes.py](https://boxes.hackerspace-bamberg.de/) box generator in your browser. EtchRay is not affiliated with boxes.py — we just love what they made and take no credit for their work.
 - **Rotary support:** engrave around tumblers, glasses and other cylinders with a roller or chuck.
 - **Remote monitoring:** watch progress, time left and the camera from your phone, and pause or stop the job.
 - **Fast and self-contained:** a single native executable with no runtime to install.
@@ -81,7 +81,7 @@ It drives **Ruida** DSP controllers (most CO2 lasers), **G-code** machines (GRBL
 | **BJJCZ / LMC galvo** (EZCad2 boards) | USB | Fiber, UV and CO2 galvo markers | ⚠️ Untested on hardware |
 | **LaserPecker 2** (its own USB protocol) | USB serial (CH340) | LaserPecker LP2 | ✅ Tested on hardware · Roller/Trolley still need work|
 
-If you run BurnCraft on any of the untested controllers, a report of how it went (good or bad) is very welcome. Please [open an issue](../../issues).
+If you run EtchRay on any of the untested controllers, a report of how it went (good or bad) is very welcome. Please [open an issue](../../issues).
 
 ## Features
 
@@ -130,7 +130,7 @@ If you run BurnCraft on any of the untested controllers, a report of how it went
   - Left/centre/right alignment, letter and line spacing, upper case.
   - Weld overlapping letters into one outline for script fonts.
   - Pair kerning (widen or tighten the gap between any two letters), a grid of every character the font has, and splitting text into one editable text per letter.
-  - **BurnCraft Single Line**, a built-in stroke font: letters are drawn as single lines rather than outlines, so text engraves in one quick pass (even on a Fill layer).
+  - **EtchRay Single Line**, a built-in stroke font: letters are drawn as single lines rather than outlines, so text engraves in one quick pass (even on a Fill layer).
   - **Monogram** maker: a large surname initial between two smaller ones, with an optional circle, ring or diamond frame.
 - **Barcodes:** QR codes (optionally with an empty square in the middle for a logo, using the strongest error correction so they still scan) and Code 128.
 - **Makers** (Tools → Makers):
@@ -185,7 +185,7 @@ If you run BurnCraft on any of the untested controllers, a report of how it went
 
 ### Preview and running jobs
 
-- **Preview** (Alt+P): every burn, overscan and travel move drawn on the bed, with a progress scrubber and an estimated job time. **Play** simulates the job at 1× to 100× speed, showing the head, elapsed time and what it's doing. Scroll to zoom, drag to move around, and double-click (or **Fit view**) to show the whole job; tick **Fill window** to make the preview cover the whole BurnCraft window.
+- **Preview** (Alt+P): every burn, overscan and travel move drawn on the bed, with a progress scrubber and an estimated job time. **Play** simulates the job at 1× to 100× speed, showing the head, elapsed time and what it's doing. Scroll to zoom, drag to move around, and double-click (or **Fit view**) to show the whole job; tick **Fill window** to make the preview cover the whole EtchRay window.
 - **Show Cut Order** (View menu): each cut numbered on the design in the order it runs, with its start point, an arrow for its direction and the moves between cuts. The **Cut start** tool sets where a shape's cut starts (click its outline) and which way it runs (Shift+click).
 - **Realistic preview:** the job burned into birch plywood, walnut, slate, black anodised or acrylic, clear acrylic, leather or cardboard. Darkness follows each layer's power, speed and passes.
 - **Frame** the job's outline with the laser off. On machines that support it, you can also frame with the laser on at very low power. Galvos frame with the red pointer.
@@ -212,30 +212,30 @@ If you run BurnCraft on any of the untested controllers, a report of how it went
 
 - **Device list:** keep any number of machines and switch between them from the Laser panel. Each remembers its controller, connection, work area, origin corner, speeds and macros.
 - **Import LightBurn device files** (`.lbdev`, `.lbzip`): the work area, origin, baud rate, port, full-power S value, start/end G-code, M7 air assist, DTR, home-on-connect and macros all carry over.
-- **Export and import BurnCraft device files** (`.bcdev`): one machine or the whole list, with every setting, to move to another computer or keep as a backup.
+- **Export and import EtchRay device files** (`.bcdev`): one machine or the whole list, with every setting, to move to another computer or keep as a backup.
 - **G-code options:** start/end G-code added to every job, M7 instead of M8 for air assist, DTR on or off, home on connect.
 
 ### External tools
 
-- **boxes.py:** **External Tools → boxes.py** opens the public [boxes.py](https://boxes.hackerspace-bamberg.de/) generator in your browser. BurnCraft is not associated with boxes.py; we are simply fans of their work and take no credit for it. boxes.py is GPL-3.0-or-later, by Florian Festi and contributors. To use a box, download the SVG from their site and import it with **File → Import**.
+- **boxes.py:** **External Tools → boxes.py** opens the public [boxes.py](https://boxes.hackerspace-bamberg.de/) generator in your browser. EtchRay is not associated with boxes.py; we are simply fans of their work and take no credit for it. boxes.py is GPL-3.0-or-later, by Florian Festi and contributors. To use a box, download the SVG from their site and import it with **File → Import**.
 
 ### Files
 
 **Your work is safe:**
-- Unsaved changes are backed up every minute; after a crash, BurnCraft offers to restore them.
+- Unsaved changes are backed up every minute; after a crash, EtchRay offers to restore them.
 - Saves are atomic, so a crash mid-save never corrupts a project.
 - Closing with unsaved changes asks first.
 - **File → Open Recent** lists your last 10 projects.
 
 | Format | Open / import | Save / export |
 |---|---|---|
-| BurnCraft project (`.bcproj`, JSON with embedded images) | ✅ | ✅ |
+| EtchRay project (`.etchray`, JSON with embedded images) | ✅ | ✅ |
 | LightBurn project (`.lbrn2`, `.lbrn`) | ✅ Layers, shapes, groups, paths, images, editable text | - |
 | LightBurn device (`.lbdev`) | ✅ As machine profiles | - |
 | RDWorks project (`.rld`, RDWorks V8) | ✅ Layers (colour, speed, power, output, scan interval), lines and curves, text outlines, pictures, groups | - |
 | LaserPecker Design Space project (`.lp2`) | ✅ Shapes, paths, editable text, pictures, groups, hidden objects (on hidden layers); Fill / Picture / Line / Cut layers with depth, power, passes and resolution | - |
 | SVG | ✅ Colours map to layers; text becomes outlines | ✅ |
-| DXF | ✅ Lines, polylines with arcs, circles, arcs, ellipses, splines; units honoured | ✅ Polylines in mm, one DXF layer per BurnCraft layer, in its colour |
+| DXF | ✅ Lines, polylines with arcs, circles, arcs, ellipses, splines; units honoured | ✅ Polylines in mm, one DXF layer per EtchRay layer, in its colour |
 | PDF | ✅ Vector paths from the first page (colours pick layers); text and images are reported, not imported | - |
 | Adobe Illustrator (`.ai`, CS and later) | ✅ Same as PDF | - |
 | PNG, JPG, BMP, GIF, TIFF, TGA, WebP | ✅ | - |
@@ -253,9 +253,9 @@ You can also drag files onto the window to import them.
 
 ## Help
 
-- **[User manual (PDF)](docs/manual/BurnCraft-User-Manual.pdf)** — the full illustrated guide, included with the Windows zip and the macOS app.
+- **[User manual (PDF)](docs/manual/EtchRay-User-Manual.pdf)** — the full illustrated guide, included with the Windows zip and the macOS app.
 - **[Changelog](CHANGELOG.md)** — what changed in each version.
-- The [BurnCraft wiki](../../wiki) has additional articles:
+- The [EtchRay wiki](../../wiki) has additional articles:
   - [Getting Started](../../wiki/Getting-Started): install, add your laser and run a first job
   - [The Workspace](../../wiki/The-Workspace): every menu, tool and panel
   - [Layers and Cut Settings](../../wiki/Layers-and-Cut-Settings) and [Running Jobs](../../wiki/Running-Jobs)
@@ -268,7 +268,7 @@ Prebuilt packages for **Windows** 10 and 11 and **Linux** are published on the [
 ### Requirements
 
 - **Rust** 1.88 or newer (latest stable recommended). Install it from [rustup.rs](https://rustup.rs).
-- **Windows:** the *Desktop development with C++* workload from the Visual Studio Build Tools. It includes the Windows SDK, which BurnCraft uses to embed its icon.
+- **Windows:** the *Desktop development with C++* workload from the Visual Studio Build Tools. It includes the Windows SDK, which EtchRay uses to embed its icon.
 - **Linux (Ubuntu / Debian):** a C compiler, `pkg-config`, and the development files for udev (serial ports), clang (the camera bindings) and the keyboard / windowing libraries:
 
   ```bash
@@ -282,21 +282,21 @@ Prebuilt packages for **Windows** 10 and 11 and **Linux** are published on the [
 
 ```bash
 git clone <this repository's URL>
-cd BurnCraft
-cargo run -p burncraft --release
+cd EtchRay
+cargo run -p etchray --release
 ```
 
-The executable ends up at `target/release/burncraft.exe` (Windows) or `target/release/burncraft` (macOS and Linux).
+The executable ends up at `target/release/etchray.exe` (Windows) or `target/release/etchray` (macOS and Linux).
 
-On Windows the exe is self-contained: copy `burncraft.exe` to any 64-bit Windows 10 or 11 PC and run it. Rust, Visual Studio and the Visual C++ Redistributable are not needed there (the C runtime is built in; see `.cargo/config.toml`). If it can't start, it shows why and writes `crash.log` to `%APPDATA%\BurnCraft\data`. If the graphics driver doesn't support DirectX 12 or Vulkan it switches to OpenGL by itself; set `BURNCRAFT_RENDERER=gl` to use OpenGL from the start. The packaged zip also contains the illustrated PDF user manual and the changelog.
+On Windows the exe is self-contained: copy `etchray.exe` to any 64-bit Windows 10 or 11 PC and run it. Rust, Visual Studio and the Visual C++ Redistributable are not needed there (the C runtime is built in; see `.cargo/config.toml`). If it can't start, it shows why and writes `crash.log` to `%APPDATA%\EtchRay\data`. If the graphics driver doesn't support DirectX 12 or Vulkan it switches to OpenGL by itself; set `BURNCRAFT_RENDERER=gl` to use OpenGL from the start. The packaged zip also contains the illustrated PDF user manual and the changelog.
 
-**macOS app:** to get a `BurnCraft.app` you can double-click, keep in Applications and the Dock, and that opens without a Terminal window, run:
+**macOS app:** to get a `EtchRay.app` you can double-click, keep in Applications and the Dock, and that opens without a Terminal window, run:
 
 ```bash
 sh scripts/macos-app.sh
 ```
 
-It builds BurnCraft and puts the app in `target/release/BurnCraft.app`. Drag it to Applications. The first time it uses the camera, macOS asks whether **BurnCraft** may use it.
+It builds EtchRay and puts the app in `target/release/EtchRay.app`. Drag it to Applications. The first time it uses the camera, macOS asks whether **EtchRay** may use it.
 
 **Windows zip:** to build the 64-bit Windows version and pack it into a zip you can hand out, run:
 
@@ -304,28 +304,28 @@ It builds BurnCraft and puts the app in `target/release/BurnCraft.app`. Drag it 
 sh scripts/windows-zip.sh
 ```
 
-On Linux or macOS it cross-compiles with [cargo-xwin](https://github.com/rust-cross/cargo-xwin), which needs clang and downloads the Microsoft C runtime and Windows SDK on the first run; on Windows it uses a normal `cargo build`. The zip ends up in `dist/BurnCraft-<version>-windows-x86_64.zip`, with `burncraft.exe`, the README, licence and build information.
+On Linux or macOS it cross-compiles with [cargo-xwin](https://github.com/rust-cross/cargo-xwin), which needs clang and downloads the Microsoft C runtime and Windows SDK on the first run; on Windows it uses a normal `cargo build`. The zip ends up in `dist/EtchRay-<version>-windows-x86_64.zip`, with `etchray.exe`, the README, licence and build information.
 
 The zip is unsigned, so Windows SmartScreen may warn on first run.
 
-BurnCraft has no telemetry and does not contact a BurnCraft server. It uses the network only for a laser controller the user configures (for example Ruida over Ethernet) and for the optional remote-monitoring page on the local network. See [PRIVACY.md](PRIVACY.md) for the details.
+EtchRay has no telemetry and does not contact a EtchRay server. It uses the network only for a laser controller the user configures (for example Ruida over Ethernet) and for the optional remote-monitoring page on the local network. See [PRIVACY.md](PRIVACY.md) for the details.
 
-**Linux desktop icon:** Wayland compositors don't take a window's icon from the program itself; they look for a `.desktop` file whose name matches the window's app id. Started from a terminal without one, BurnCraft shows the desktop's placeholder icon. Run BurnCraft once with:
+**Linux desktop icon:** Wayland compositors don't take a window's icon from the program itself; they look for a `.desktop` file whose name matches the window's app id. Started from a terminal without one, EtchRay shows the desktop's placeholder icon. Run EtchRay once with:
 
 ```bash
-./target/release/burncraft --install-desktop
+./target/release/etchray --install-desktop
 ```
 
-It installs the menu entry and the icon in the usual sizes for your user, at `~/.local/share/applications/org.burncraft.BurnCraft.desktop` and `~/.local/share/icons/hicolor/*/apps/org.burncraft.BurnCraft.png`, then exits without opening a window — so it also works on a PC where the graphics driver can't start BurnCraft. `./target/release/burncraft --uninstall-desktop` removes them again; restart BurnCraft (or launch it from the menu) afterwards. `sh scripts/linux-desktop.sh` does the same from a source checkout, and takes `--uninstall`.
+It installs the menu entry and the icon in the usual sizes for your user, at `~/.local/share/applications/org.etchray.EtchRay.desktop` and `~/.local/share/icons/hicolor/*/apps/org.etchray.EtchRay.png`, then exits without opening a window — so it also works on a PC where the graphics driver can't start EtchRay. `./target/release/etchray --uninstall-desktop` removes them again; restart EtchRay (or launch it from the menu) afterwards. `sh scripts/linux-desktop.sh` does the same from a source checkout, and takes `--uninstall`.
 
 ### Platform notes
 
 | | Windows | macOS | Linux |
 |---|---|---|---|
-| Settings, `crash.log`, `startup.log` | `%APPDATA%\BurnCraft\data` | `~/Library/Application Support/BurnCraft` | `~/.local/share/burncraft` |
+| Settings, `crash.log`, `startup.log` | `%APPDATA%\EtchRay\data` | `~/Library/Application Support/EtchRay` | `~/.local/share/etchray` |
 | USB laser ports look like | `COM3` | `/dev/cu.usbmodem…`, `/dev/cu.usbserial…` | `/dev/ttyACM0`, `/dev/ttyUSB0` |
 | USB laser access | works as is (CH340 / CP210x boards may need the maker's driver) | works as is | join the `dialout` group (see above) |
-| Camera | works as is | allow camera access when macOS asks (for **BurnCraft.app**; started from Terminal, macOS asks for **Terminal**) | works as is |
+| Camera | works as is | allow camera access when macOS asks (for **EtchRay.app**; started from Terminal, macOS asks for **Terminal**) | works as is |
 
 Find My Laser, file import and the camera have been checked on all three. Galvo boards need the WinUSB driver on Windows (see below).
 
@@ -339,7 +339,7 @@ Open **Devices** in the Laser panel (or from the toolbar) and add your machine: 
 1. Choose **Ruida**, then pick your board model. *RDC644x / 654x* covers most current controllers, including the RDC6445G.
 2. **Ethernet:** enter the controller's IP address (shown on its panel under the network settings). Your PC must be on the same network. **USB:** choose its COM port.
 3. Set the **origin** to match your machine's home corner. Most CO2 machines home top-right.
-4. Click **Connect**. BurnCraft reads the work area from the controller.
+4. Click **Connect**. EtchRay reads the work area from the controller.
 
 </details>
 
@@ -376,7 +376,7 @@ The LP2 doesn't speak G-code, so it has its own controller type instead of a dev
 
 1. Close the LaserPecker app so the USB port is free. On Windows the LP2 needs the CH340 driver.
 2. In **Devices**, use **Find My Laser** (it recognises the LP2), or **Create Manually** and choose **LaserPecker 2** and its serial port.
-3. Under the machine's details in **Devices** are the LP2's own settings (electric roller and its mode, beep, touch buttons, engraving direction, free mode and so on). When BurnCraft connects it reads them from the LP2 and writes the same values straight back, as the LaserPecker app does (the LP2 beeps). If you changed any in Devices while disconnected, your choices are written instead. While connected, a change is sent straight away.
+3. Under the machine's details in **Devices** are the LP2's own settings (electric roller and its mode, beep, touch buttons, engraving direction, free mode and so on). When EtchRay connects it reads them from the LP2 and writes the same values straight back, as the LaserPecker app does (the LP2 beeps). If you changed any in Devices while disconnected, your choices are written instead. While connected, a change is sent straight away.
 4. Layer speeds are shown as **depth** (1-100 %), like the LaserPecker app: deeper is slower. Power is the layer's max power.
 5. **Frame** traces the job's outline with the LP2's preview light for 15 seconds (or until **Stop**). While it's lit, moving the design or changing the selection frames it again after half a second. **Frame centre** points the light at just the middle of the job, for lining it up. With the roller on, once the frame is lit, **Roll preview** turns the roller so the frame runs along the whole job and **Stop rolling** holds it still. With the electric roller on, the LP2 only engraves pictures, so line layers are sent as a picture of their lines, and only one layer can be engraved at a time.
 6. Line layers are sent as G-code; Fill and Image layers are sent as a bitmap at the LP2's 1K, 1.3K or 2K resolution: Image layers choose it from a Resolution drop-down, and Fill layers use the one nearest their line interval. The machine runs the passes itself. A job with several layers runs them one after another.
@@ -419,7 +419,7 @@ The most used shortcuts are below; see [Keyboard Shortcuts](../../wiki/Keyboard-
 
 ## Project structure
 
-BurnCraft is a Cargo workspace. Everything except the app itself is a standalone library with its own tests, so the drivers and file importers can be reused in other projects.
+EtchRay is a Cargo workspace. Everything except the app itself is a standalone library with its own tests, so the drivers and file importers can be reused in other projects.
 
 | Crate | Purpose |
 |---|---|
@@ -433,19 +433,19 @@ BurnCraft is a Cargo workspace. Everything except the app itself is a standalone
 | [`bc-galvo`](crates/bc-galvo) | Galvo (BJJCZ/LMC) driver: command lists, job encoding, USB, machine control |
 | [`bc-lp2`](crates/bc-lp2) | LaserPecker 2 driver: framing, job files (G-code and bitmap), upload, preview, status |
 | [`bc-camera`](crates/bc-camera) | Webcam capture and perspective alignment |
-| [`burncraft`](crates/burncraft) | The desktop app (egui / eframe) |
+| [`etchray`](crates/etchray) | The desktop app (egui / eframe) |
 
 ## Development
 
 ```bash
 cargo test --workspace                     # run all tests
 cargo clippy --workspace --all-targets     # lint
-cargo run -p burncraft                     # debug build (dependencies are still optimised)
+cargo run -p etchray                     # debug build (dependencies are still optimised)
 ```
 
 The controller drivers are tested against simulated controllers: a fake Ruida on a local UDP socket, a fake GRBL serial link and a fake galvo USB board. So most of the stack can be worked on without a laser attached.
 
-The app icon is drawn in code by [`crates/burncraft/build.rs`](crates/burncraft/build.rs) and embedded in the executable at build time.
+The app icon is drawn in code by [`crates/etchray/build.rs`](crates/etchray/build.rs) and embedded in the executable at build time.
 
 Contributions are welcome. Please run the tests and clippy before opening a pull request, and say which hardware (if any) you tested on.
 
@@ -484,24 +484,30 @@ Laser cutters and engravers can cause fires, burns and permanent eye damage, and
 - Make sure exhaust and air assist are running, and keep a suitable fire extinguisher close by.
 - Check what you're about to cut: use **Preview** and **Frame** before every job.
 
-BurnCraft is provided "as is", without warranty of any kind. You are responsible for the safe operation of your machine.
+EtchRay is provided "as is", without warranty of any kind. You are responsible for the safe operation of your machine.
 
 ## Acknowledgements
 
-BurnCraft's controller support is built from publicly available documentation and open-source work. Thanks to:
+EtchRay's controller support is built from publicly available documentation and open-source work. Thanks to:
+
+- [DnG-Crafts](https://github.com/DnG-Crafts) and the BurnCraft contributors, whose original codebase EtchRay is built on.
 
 - [MeerK40t](https://github.com/meerk40t/meerk40t): its Ruida and galvo drivers were an invaluable protocol reference.
 - [balor](https://gitlab.com/bryce15/balor): open-source BJJCZ galvo work.
 - The EduTech Wiki's *Ruida* protocol page.
 - The [GRBL](https://github.com/gnea/grbl), [Marlin](https://marlinfw.org) and [Smoothieware](https://smoothieware.org) documentation.
-- The Rust libraries BurnCraft is built on, including [egui](https://github.com/emilk/egui), [kurbo](https://github.com/linebender/kurbo), [geo](https://github.com/georust/geo), [usvg](https://github.com/linebender/resvg), [tiny-skia](https://github.com/linebender/tiny-skia), [image](https://github.com/image-rs/image), [serialport](https://github.com/serialport/serialport-rs), [rusb](https://github.com/a1ien/rusb) and [nokhwa](https://github.com/l1npengtul/nokhwa).
+- The Rust libraries EtchRay is built on, including [egui](https://github.com/emilk/egui), [kurbo](https://github.com/linebender/kurbo), [geo](https://github.com/georust/geo), [usvg](https://github.com/linebender/resvg), [tiny-skia](https://github.com/linebender/tiny-skia), [image](https://github.com/image-rs/image), [serialport](https://github.com/serialport/serialport-rs), [rusb](https://github.com/a1ien/rusb) and [nokhwa](https://github.com/l1npengtul/nokhwa).
 
-**Trademarks:** BurnCraft is an independent project. It is not affiliated with or endorsed by Ruida Technology, LaserPecker, JCZ Technology, LightBurn Software or any other manufacturer. Product names are used only to describe compatibility.
+### Why EtchRay is a separate project
+
+EtchRay began as a fork of BurnCraft and later diverged into its own project, with its own name, release cadence and direction. Upstream changes are still credited here, and useful ones are merged by hand. None of this is a criticism of the original project — its authors did the hard early work, and their GPL-3.0 licensing is what makes this fork possible.
+
+**Trademarks:** EtchRay is an independent project. It is not affiliated with or endorsed by Ruida Technology, LaserPecker, JCZ Technology, LightBurn Software or any other manufacturer. Product names are used only to describe compatibility.
 
 ## License
 
-BurnCraft is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE).
+EtchRay is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE).
 
-BurnCraft is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+EtchRay is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
-Some code comes from other open-source projects under their own licences, which are compatible with the GPL; see [NOTICE](NOTICE). Unless you explicitly state otherwise, any contribution you submit for inclusion in BurnCraft is licensed under the GPL-3.0-or-later, as above.
+Some code comes from other open-source projects under their own licences, which are compatible with the GPL; see [NOTICE](NOTICE). Unless you explicitly state otherwise, any contribution you submit for inclusion in EtchRay is licensed under the GPL-3.0-or-later, as above.
