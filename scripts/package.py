@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Package a built BurnCraft release for Windows, Linux or macOS.
+"""Package a built EtchRay release for Windows, Linux or macOS.
 
 Examples:
-    python3 scripts/package.py --platform linux --version 0.2.2 --binary target/release/burncraft
-    python3 scripts/package.py --platform windows --version 0.2.2 --binary target/release/burncraft.exe
-    python3 scripts/package.py --platform macos --version 0.2.2 --app target/release/BurnCraft.app
+    python3 scripts/package.py --platform linux --version 0.2.2 --binary target/release/etchray
+    python3 scripts/package.py --platform windows --version 0.2.2 --binary target/release/etchray.exe
+    python3 scripts/package.py --platform macos --version 0.2.2 --app target/release/EtchRay.app
 
 The archive is written to dist/ and contains the program, the PDF manual, README, changelog,
 license, notices and a BUILD-INFO.txt. The macOS app is kept as a signed .app bundle.
@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 COMMON_FILES = ("README.md", "CHANGELOG.md", "LICENSE", "NOTICE")
-MANUAL = Path("docs/manual/BurnCraft-User-Manual.pdf")
+MANUAL = Path("docs/manual/EtchRay-User-Manual.pdf")
 
 
 def fail(message: str) -> None:
@@ -48,7 +48,7 @@ def git(root: Path, args: list[str]) -> str:
 
 def build_info(version: str, target: str, root: Path) -> str:
     lines = [
-        f"BurnCraft {version}",
+        f"EtchRay {version}",
         "",
         f"Built:   {dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
         f"Target:  {target}",
@@ -74,7 +74,7 @@ def build_info(version: str, target: str, root: Path) -> str:
         "",
         "This is an unofficial build from the waltersenekal fork.",
         "Original project: https://github.com/DnG-Crafts/BurnCraft",
-        "The illustrated user manual is BurnCraft-User-Manual.pdf.",
+        "The illustrated user manual is EtchRay-User-Manual.pdf.",
         "",
     ]
     return "\n".join(lines)
@@ -110,11 +110,11 @@ def write_tar(stage: Path, archive: Path) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Package a built BurnCraft release.")
+    parser = argparse.ArgumentParser(description="Package a built EtchRay release.")
     parser.add_argument("--platform", choices=("windows", "linux", "macos"), required=True)
     parser.add_argument("--version", required=True)
-    parser.add_argument("--binary", help="path to the built burncraft binary")
-    parser.add_argument("--app", help="path to the built BurnCraft.app (macOS)")
+    parser.add_argument("--binary", help="path to the built etchray binary")
+    parser.add_argument("--app", help="path to the built EtchRay.app (macOS)")
     parser.add_argument("--output-dir", default="dist")
     parser.add_argument("--source-root", default=str(ROOT))
     args = parser.parse_args()
@@ -131,7 +131,7 @@ def main() -> None:
         "linux": "Linux x86_64",
         "macos": "macOS universal (Apple silicon and Intel)",
     }[args.platform]
-    name = f"BurnCraft-{args.version}-{label}"
+    name = f"EtchRay-{args.version}-{label}"
     stage = output / name
     archive = output / (name + (".zip" if args.platform in ("windows", "macos") else ".tar.gz"))
 
@@ -153,7 +153,7 @@ def main() -> None:
         binary = Path(args.binary)
         if not binary.is_file():
             fail(f"binary not found: {binary}")
-        destination = stage / ("burncraft.exe" if args.platform == "windows" else "burncraft")
+        destination = stage / ("etchray.exe" if args.platform == "windows" else "etchray")
         shutil.copy2(binary, destination)
         if args.platform == "linux":
             destination.chmod(0o755)

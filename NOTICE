@@ -1,4 +1,8 @@
-BurnCraft
+EtchRay
+
+EtchRay is an independent fork of BurnCraft (https://github.com/DnG-Crafts/BurnCraft),
+originally developed by DnG-Crafts and contributors. The original code and copyright remain
+with its authors. See LICENSE.
 
 This program is free software: you can redistribute it and/or modify it under the terms of
 the GNU General Public License as published by the Free Software Foundation, either version 3
@@ -11,8 +15,8 @@ See the GNU General Public License for more details.
 Rust dependencies are fetched from crates.io under their own licences, all compatible with the
 GPL-3.0 (mostly MIT and/or Apache-2.0; also BSD, ISC, Zlib, BSL-1.0, MPL-2.0 and Unicode-3.0).
 
-boxes.py is an optional external web tool, not part of BurnCraft. The External Tools menu links to
-the public boxes.py site at https://boxes.hackerspace-bamberg.de/. BurnCraft is not affiliated with
+boxes.py is an optional external web tool, not part of EtchRay. The External Tools menu links to
+the public boxes.py site at https://boxes.hackerspace-bamberg.de/. EtchRay is not affiliated with
 boxes.py; we just love their work and take no credit for it. boxes.py is Copyright (C) Florian Festi
 and contributors, licensed GPL-3.0-or-later; its source is at
-https://github.com/florianfesti/boxes. No boxes.py code is bundled or run by BurnCraft.
+https://github.com/florianfesti/boxes. No boxes.py code is bundled or run by EtchRay.

@@ -1,0 +1,12 @@
+[package]
+name = "er-job"
+edition = "2024"
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+er-doc = { path = "../er-doc" }
+er-geom = { path = "../er-geom" }
+er-raster = { path = "../er-raster" }
+serde = { version = "1.0.229", features = ["derive"] }
+

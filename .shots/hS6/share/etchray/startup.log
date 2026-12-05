@@ -1,0 +1,7 @@
+EtchRay 0.2.4 starting (unix time 1796460824)
+   0.00s  opening the window (Glow renderer)
+   0.05s  window created; loading settings and fonts
+   0.05s  graphics: OpenGL 4.5 (Core Profile) Mesa 26.0.3, llvmpipe (LLVM 22.1.0, 256 bits) (Mesa)
+   0.08s  ready
+   0.08s  first frame drawn: the window is open
+  22.58s  redrawing while idle: 7 frames/s for 11 s; window 1500 × 950 points at 1.00 pixels/point; asked for by: /home/walter/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/egui-0.36.2/src/containers/area.rs:642  ×63; /home/walter/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/egui-0.36.2/src/containers/window.rs:639  ×22; /home/walter/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/egui-0.36.2/src/context.rs:538  ×7; /home/walter/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/egui-0.36.2/src/containers/area.rs:554  ×6; /home/walter/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/egui-0.36.2/src/containers/area.rs:686  ×2; /home/walter/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/egui-0.36.2/src/context.rs:4024  ×1; crates/etchray/src/app.rs:326  ×1

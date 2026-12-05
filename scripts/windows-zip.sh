@@ -1,11 +1,11 @@
 #!/bin/sh
-# Builds BurnCraft for 64-bit Windows and packs it into a zip.
+# Builds EtchRay for 64-bit Windows and packs it into a zip.
 #
 #   sh scripts/windows-zip.sh
 #
 # It builds whatever is checked out. On Linux and macOS it cross-compiles with cargo-xwin, which
 # downloads the Microsoft C runtime and Windows SDK on the first run; on Windows it uses a normal
-# cargo build. The result is dist/BurnCraft-<version>-windows-x86_64.zip.
+# cargo build. The result is dist/EtchRay-<version>-windows-x86_64.zip.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -13,10 +13,10 @@ ROOT=$(pwd -P)
 
 TARGET=x86_64-pc-windows-msvc
 VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
-NAME="BurnCraft-$VERSION-windows-x86_64"
+NAME="EtchRay-$VERSION-windows-x86_64"
 STAGE="$ROOT/dist/$NAME"
 ZIP="$ROOT/dist/$NAME.zip"
-EXE="$ROOT/target/$TARGET/release/burncraft.exe"
+EXE="$ROOT/target/$TARGET/release/etchray.exe"
 
 die() {
     echo "error: $*" >&2
@@ -110,12 +110,12 @@ if [ "$HOST" != "$TARGET" ]; then
 fi
 
 # --- Build --------------------------------------------------------------------------------------
-echo "Building BurnCraft $VERSION for $TARGET${COMMIT:+ (at $COMMIT$MARK)}..."
+echo "Building EtchRay $VERSION for $TARGET${COMMIT:+ (at $COMMIT$MARK)}..."
 if [ -n "$CROSS" ]; then
     echo "cargo-xwin downloads the Microsoft CRT and Windows SDK if they are not cached yet."
-    cargo xwin build --release -p burncraft --target "$TARGET"
+    cargo xwin build --release -p etchray --target "$TARGET"
 else
-    cargo build --release -p burncraft --target "$TARGET"
+    cargo build --release -p etchray --target "$TARGET"
 fi
 [ -f "$EXE" ] || die "the build finished but $EXE is missing."
 
@@ -123,15 +123,15 @@ fi
 mkdir -p "$ROOT/dist"
 rm -rf "$STAGE" "$ZIP"
 mkdir -p "$STAGE"
-cp "$EXE" "$STAGE/burncraft.exe"
+cp "$EXE" "$STAGE/etchray.exe"
 cp README.md CHANGELOG.md LICENSE NOTICE "$STAGE/"
-MANUAL="$ROOT/docs/manual/BurnCraft-User-Manual.pdf"
+MANUAL="$ROOT/docs/manual/EtchRay-User-Manual.pdf"
 [ -f "$MANUAL" ] || die "the user manual is missing: $MANUAL"
-cp "$MANUAL" "$STAGE/BurnCraft-User-Manual.pdf"
+cp "$MANUAL" "$STAGE/EtchRay-User-Manual.pdf"
 
 # Provenance: which source tree this zip came from, so a downloaded build can be traced back.
 {
-    echo "BurnCraft $VERSION"
+    echo "EtchRay $VERSION"
     echo
     echo "Built:   $(date -u '+%Y-%m-%d %H:%M UTC')"
     echo "Target:  $TARGET (64-bit Windows 10 and 11)"
@@ -143,8 +143,8 @@ cp "$MANUAL" "$STAGE/BurnCraft-User-Manual.pdf"
     fi
     echo "Rust:    $(rustc --version)"
     echo
-    echo "Run burncraft.exe. No installer, Rust, Visual Studio or Visual C++ Redistributable is needed."
-    echo "See BurnCraft-User-Manual.pdf for the illustrated user guide."
+    echo "Run etchray.exe. No installer, Rust, Visual Studio or Visual C++ Redistributable is needed."
+    echo "See EtchRay-User-Manual.pdf for the illustrated user guide."
 } > "$STAGE/BUILD-INFO.txt"
 
 echo "Packing $NAME.zip..."
@@ -161,4 +161,4 @@ if command -v sha256sum >/dev/null 2>&1; then
 elif command -v shasum >/dev/null 2>&1; then
     echo "SHA-256: $(shasum -a 256 "$ZIP" | cut -d' ' -f1)"
 fi
-echo "Package: $NAME/burncraft.exe, BurnCraft-User-Manual.pdf, README.md, CHANGELOG.md, LICENSE, NOTICE, BUILD-INFO.txt"
+echo "Package: $NAME/etchray.exe, EtchRay-User-Manual.pdf, README.md, CHANGELOG.md, LICENSE, NOTICE, BUILD-INFO.txt"

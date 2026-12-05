@@ -1,5 +1,5 @@
 # Link the C runtime into the Windows executable, so a clean Windows 10 or 11 PC can run
-# burncraft.exe without the Visual C++ Redistributable (see the README). cargo-xwin reads this
+# etchray.exe without the Visual C++ Redistributable (see the README). cargo-xwin reads this
 # too, and links the static ucrt accordingly. The static CRT libraries come without PDBs, so
 # silence the harmless "cannot use debug info" linker warning (LNK4099).
 [target.x86_64-pc-windows-msvc]

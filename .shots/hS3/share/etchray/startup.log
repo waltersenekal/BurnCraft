@@ -1,0 +1,6 @@
+EtchRay 0.2.4 starting (unix time 1796460714)
+   0.00s  opening the window (Glow renderer)
+   0.05s  window created; loading settings and fonts
+   0.05s  graphics: OpenGL 4.5 (Core Profile) Mesa 26.0.3, llvmpipe (LLVM 22.1.0, 256 bits) (Mesa)
+   0.08s  ready
+   0.08s  first frame drawn: the window is open
