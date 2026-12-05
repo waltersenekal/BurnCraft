@@ -35,18 +35,10 @@ fn icon_rgba(tree: &usvg::Tree, size: u32) -> Vec<u8> {
 
     // tiny-skia works in premultiplied alpha; PNG and the egui window icon want straight alpha.
     let mut rgba = Vec::with_capacity((size * size * 4) as usize);
-    for px in pixmap.data().chunks_exact(4) {
+    for px in pixmap.data().as_chunks::<4>().0 {
         let a = px[3] as u32;
-        if a == 0 {
-            rgba.extend_from_slice(&[0, 0, 0, 0]);
-        } else {
-            rgba.extend_from_slice(&[
-                (px[0] as u32 * 255 / a) as u8,
-                (px[1] as u32 * 255 / a) as u8,
-                (px[2] as u32 * 255 / a) as u8,
-                a as u8,
-            ]);
-        }
+        let channel = |value: u8| (value as u32 * 255).checked_div(a).unwrap_or(0) as u8;
+        rgba.extend_from_slice(&[channel(px[0]), channel(px[1]), channel(px[2]), a as u8]);
     }
     rgba
 }
