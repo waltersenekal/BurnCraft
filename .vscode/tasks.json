@@ -5,7 +5,7 @@
       "label": "cargo build (debug)",
       "type": "shell",
       "command": "cargo",
-      "args": ["build", "-p", "etchray"],
+      "args": ["build", "-p", "burncraft"],
       "group": { "kind": "build", "isDefault": true },
       "problemMatcher": ["$rustc"]
     },
@@ -13,7 +13,7 @@
       "label": "cargo build (release)",
       "type": "shell",
       "command": "cargo",
-      "args": ["build", "--release", "-p", "etchray"],
+      "args": ["build", "--release", "-p", "burncraft"],
       "problemMatcher": ["$rustc"]
     },
     {

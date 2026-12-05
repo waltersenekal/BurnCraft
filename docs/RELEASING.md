@@ -1,6 +1,6 @@
 # Releases
 
-EtchRay uses GitHub Actions to build and publish official binaries for Windows and Linux. The
+BurnCraft uses GitHub Actions to build and publish official binaries for Windows and Linux. The
 repository is public, so the standard GitHub-hosted runners are **free and unlimited** for this
 project. No self-hosted machine is needed.
 
@@ -99,8 +99,8 @@ Each release contains:
 
 | File | Contents |
 |---|---|
-| `EtchRay-<version>-windows-x86_64.zip` | `etchray.exe`, manual PDF, README, changelog, licence, notices, build info |
-| `EtchRay-<version>-linux-x86_64.tar.gz` | `etchray`, manual PDF, README, changelog, licence, notices, build info |
+| `BurnCraft-<version>-windows-x86_64.zip` | `burncraft.exe`, manual PDF, README, changelog, licence, notices, build info |
+| `BurnCraft-<version>-linux-x86_64.tar.gz` | `burncraft`, manual PDF, README, changelog, licence, notices, build info |
 | `SHA256SUMS.txt` | checksums for the archives |
 
 Windows binaries are not code-signed, so Windows SmartScreen may ask for confirmation the first
@@ -123,10 +123,10 @@ executables.
 The same packaging script is used on every platform:
 
 ```bash
-python3 scripts/package.py --platform linux   --version 0.2.2 --binary target/release/etchray
-python3 scripts/package.py --platform windows --version 0.2.2 --binary target/release/etchray.exe
+python3 scripts/package.py --platform linux   --version 0.2.2 --binary target/release/burncraft
+python3 scripts/package.py --platform windows --version 0.2.2 --binary target/release/burncraft.exe
 # when macOS CI is re-enabled:
-python3 scripts/package.py --platform macos   --version 0.2.2 --app target/release/EtchRay.app
+python3 scripts/package.py --platform macos   --version 0.2.2 --app target/release/BurnCraft.app
 ```
 
 Archives are written to `dist/`.

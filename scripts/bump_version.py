@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bump the workspace version of EtchRay.
+"""Bump the workspace version of BurnCraft.
 
 The release workflow runs this before a release build. It updates:
 
@@ -112,7 +112,7 @@ def update_changelog(text: str, new: str) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Bump the EtchRay workspace version.")
+    parser = argparse.ArgumentParser(description="Bump the BurnCraft workspace version.")
     parser.add_argument("part", choices=("patch", "minor", "major"), nargs="?", default="patch")
     parser.add_argument("--dry-run", action="store_true", help="print the next version without writing files")
     args = parser.parse_args()

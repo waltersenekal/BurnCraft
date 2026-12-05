@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/EtchRay.iml" filepath="$PROJECT_DIR$/.idea/EtchRay.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/BurnCraft.iml" filepath="$PROJECT_DIR$/.idea/BurnCraft.iml" />
     </modules>
   </component>
 </project>

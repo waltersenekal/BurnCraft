@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to EtchRay are recorded here.
+All notable changes to BurnCraft are recorded here.
 
 This is the unofficial **waltersenekal fork**. The original project and source are at
 [DnG-Crafts/BurnCraft](https://github.com/DnG-Crafts/BurnCraft).
@@ -39,7 +39,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Test-pattern improvements: an optional heading and border, fill-only speed/power cells, and
   speeds capped to the machine.
 - **External Tools → boxes.py**, with attribution and no bundled boxes.py code.
-- An **About EtchRay** window showing the unofficial fork, source branch, commit and a link to
+- An **About BurnCraft** window showing the unofficial fork, source branch, commit and a link to
   the original project.
 - A PDF user manual, this changelog and a repeatable manual build script.
 
@@ -69,12 +69,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
-- First packaged Windows build of the unofficial EtchRay fork.
+- First packaged Windows build of the unofficial BurnCraft fork.
 - Design workspace with drawing, node editing, text, path tools, booleans, offset, arrays,
   nesting and parametric constraints.
 - Layer modes for line, fill, fill + line and image work, with per-layer speed, power, passes,
   interval, kerf, tabs, lead-ins and overruns.
-- Import and export for EtchRay projects, SVG, DXF, PDF/Illustrator, LightBurn, RDWorks,
+- Import and export for BurnCraft projects, SVG, DXF, PDF/Illustrator, LightBurn, RDWorks,
   LaserPecker, images, EPS/PostScript, HPGL, G-code and Ruida job files.
 - Machine support for Ruida, GRBL, Marlin, Smoothieware, custom G-code, BJJCZ/LMC galvo and
   LaserPecker LP2 controllers.
@@ -85,6 +85,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
-The original EtchRay project is maintained at
+The original BurnCraft project is maintained at
 [DnG-Crafts/BurnCraft](https://github.com/DnG-Crafts/BurnCraft). This fork is unofficial and
 offers no warranty; see `LICENSE` and `NOTICE`.

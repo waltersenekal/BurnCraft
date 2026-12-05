@@ -9,7 +9,7 @@
     letter-spacing: 0.04em;
   }
   @top-right {
-    content: "EtchRay {{VERSION}} · User Manual";
+    content: "BurnCraft {{VERSION}} · User Manual";
     font-family: "Lato", sans-serif;
     font-size: 8pt;
     color: #6b7785;
@@ -33,7 +33,7 @@
 
 @page toc {
   @top-left { content: "Contents"; }
-  @top-right { content: "EtchRay {{VERSION}} · User Manual"; }
+  @top-right { content: "BurnCraft {{VERSION}} · User Manual"; }
 }
 
 html {

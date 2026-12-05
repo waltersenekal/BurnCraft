@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>EtchRay {{VERSION}} User Manual</title>
-<meta name="author" content="EtchRay contributors and the waltersenekal fork">
-<meta name="description" content="How to install, configure and use EtchRay with a laser cutter or engraver.">
-<meta name="keywords" content="EtchRay, laser cutter, laser engraver, GRBL, Ruida, galvo, LaserPecker, user manual">
+<title>BurnCraft {{VERSION}} User Manual</title>
+<meta name="author" content="BurnCraft contributors and the waltersenekal fork">
+<meta name="description" content="How to install, configure and use BurnCraft with a laser cutter or engraver.">
+<meta name="keywords" content="BurnCraft, laser cutter, laser engraver, GRBL, Ruida, galvo, LaserPecker, user manual">
 <link rel="stylesheet" href="manual.css">
 </head>
 <body>
@@ -13,15 +13,15 @@
 <!-- ============================== Cover ============================== -->
 <section class="cover">
   <p class="kicker">Laser cutting &amp; engraving</p>
-  <img class="logo" src="assets/icon.png" alt="EtchRay icon">
-  <h1>EtchRay</h1>
+  <img class="logo" src="assets/icon.png" alt="BurnCraft icon">
+  <h1>BurnCraft</h1>
   <p class="subtitle">User Manual</p>
   <div class="rule"></div>
   <p class="version">Version <strong>{{VERSION}}</strong> · Unofficial build from the waltersenekal fork</p>
   <p class="origin">
-    Build source: <a href="https://github.com/waltersenekal/EtchRay">github.com/waltersenekal/EtchRay</a><br>
+    Build source: <a href="https://github.com/waltersenekal/BurnCraft">github.com/waltersenekal/BurnCraft</a><br>
     Original project and code: <a href="https://github.com/DnG-Crafts/BurnCraft">github.com/DnG-Crafts/BurnCraft</a><br>
-    Exact branch and commit: <b>Help → About EtchRay</b>
+    Exact branch and commit: <b>Help → About BurnCraft</b>
   </p>
   <p class="safety"><strong>Read the safety chapter first.</strong> A laser cutter can cause serious eye injury, burns and fires. Never leave a job running unattended.</p>
 </section>
@@ -32,7 +32,7 @@
   <p class="lead">Everything you need to go from a fresh download to a finished, safely cut job.</p>
 
   <table class="toc">
-    <tr class="part"><td><a href="#welcome">1. Welcome to EtchRay</a></td><td class="pg"><a href="#welcome"></a></td></tr>
+    <tr class="part"><td><a href="#welcome">1. Welcome to BurnCraft</a></td><td class="pg"><a href="#welcome"></a></td></tr>
     <tr><td><a href="#install">2. Install and first launch</a></td><td class="pg"><a href="#install"></a></td></tr>
     <tr><td><a href="#workspace">3. The workspace</a></td><td class="pg"><a href="#workspace"></a></td></tr>
     <tr><td><a href="#machines">4. Add and connect your laser</a></td><td class="pg"><a href="#machines"></a></td></tr>
@@ -55,16 +55,16 @@
   </div>
 
   <h2>About this manual</h2>
-  <p>This manual describes EtchRay <b>{{VERSION}}</b> as built from the <b>waltersenekal fork</b>. The menus and wording may change in later versions; use <b>Help → About EtchRay</b> to see the branch and commit of the build you are running.</p>
-  <p>EtchRay is free software under the GNU General Public License, version 3 or later. The original project is at <a href="https://github.com/DnG-Crafts/BurnCraft">github.com/DnG-Crafts/BurnCraft</a>. This fork is unofficial and is not the original project.</p>
+  <p>This manual describes BurnCraft <b>{{VERSION}}</b> as built from the <b>waltersenekal fork</b>. The menus and wording may change in later versions; use <b>Help → About BurnCraft</b> to see the branch and commit of the build you are running.</p>
+  <p>BurnCraft is free software under the GNU General Public License, version 3 or later. The original project is at <a href="https://github.com/DnG-Crafts/BurnCraft">github.com/DnG-Crafts/BurnCraft</a>. This fork is unofficial and is not the original project.</p>
 
-  <p class="cover-note">Manual edition 1 · November 2026 · Written for EtchRay {{VERSION}} · Screenshots use a GRBL machine and a demonstration sign.</p>
+  <p class="cover-note">Manual edition 1 · November 2026 · Written for BurnCraft {{VERSION}} · Screenshots use a GRBL machine and a demonstration sign.</p>
 </section>
 
 <!-- ============================== 1. Welcome ============================== -->
-<h1 id="welcome">1. Welcome to EtchRay</h1>
+<h1 id="welcome">1. Welcome to BurnCraft</h1>
 
-<p class="lead">EtchRay is a desktop application for preparing and running laser cutting and engraving jobs. It brings drawing, importing, layer settings, toolpath preview and machine control together in one window.</p>
+<p class="lead">BurnCraft is a desktop application for preparing and running laser cutting and engraving jobs. It brings drawing, importing, layer settings, toolpath preview and machine control together in one window.</p>
 
 <h2>What you can do with it</h2>
 <ul class="two-col">
@@ -79,7 +79,7 @@
 </ul>
 
 <h2>Supported machines</h2>
-<p>EtchRay talks to several controller families. The connection and the tested status matter more than the brand name on the case.</p>
+<p>BurnCraft talks to several controller families. The connection and the tested status matter more than the brand name on the case.</p>
 
 <table class="compact">
   <thead><tr><th>Controller</th><th>Connection</th><th>Typical machines</th><th>Status</th></tr></thead>
@@ -102,40 +102,40 @@
 <!-- ============================== 2. Install ============================== -->
 <h1 id="install">2. Install and first launch</h1>
 
-<p class="lead">EtchRay is a native application. On Windows it is a single executable; on macOS and Linux you build it from source or use a packaged app.</p>
+<p class="lead">BurnCraft is a native application. On Windows it is a single executable; on macOS and Linux you build it from source or use a packaged app.</p>
 
 <h2>Windows</h2>
 <ol>
   <li>Download the Windows zip for your build. If you received it with a PDF manual, keep the PDF with the program for reference.</li>
-  <li>Extract the zip to a folder such as <span class="code">C:\Users\you\EtchRay</span>.</li>
-  <li>Run <span class="code">etchray.exe</span>. There is no installer, no Rust runtime and no Visual C++ Redistributable to install.</li>
+  <li>Extract the zip to a folder such as <span class="code">C:\Users\you\BurnCraft</span>.</li>
+  <li>Run <span class="code">burncraft.exe</span>. There is no installer, no Rust runtime and no Visual C++ Redistributable to install.</li>
 </ol>
 <p>An unofficial build is not signed with a commercial code-signing certificate. Windows SmartScreen may show “Windows protected your PC”; choose <b>More info</b> and <b>Run anyway</b> only if you got the file from a source you trust. The zip contains <span class="code">BUILD-INFO.txt</span>, which records the source branch and commit.</p>
 
 <h2>macOS</h2>
-<p>Build the app from source with the Xcode command-line tools installed, then run <span class="code">sh scripts/macos-app.sh</span>. Drag <span class="code">target/release/EtchRay.app</span> to Applications. The app is signed locally (“ad-hoc”), not with an Apple Developer certificate.</p>
+<p>Build the app from source with the Xcode command-line tools installed, then run <span class="code">sh scripts/macos-app.sh</span>. Drag <span class="code">target/release/BurnCraft.app</span> to Applications. The app is signed locally (“ad-hoc”), not with an Apple Developer certificate.</p>
 
 <h2>Linux</h2>
 <p>Build from source with the packages listed in the README, then run:</p>
-<pre>cargo run -p etchray --release</pre>
-<p>To add EtchRay to the application menu and install its icon, run <span class="code">sh scripts/linux-desktop.sh</span>. For USB serial access, add your user to the <span class="code">dialout</span> group and log out and back in.</p>
+<pre>cargo run -p burncraft --release</pre>
+<p>To add BurnCraft to the application menu and install its icon, run <span class="code">sh scripts/linux-desktop.sh</span>. For USB serial access, add your user to the <span class="code">dialout</span> group and log out and back in.</p>
 
 <h2>First launch</h2>
 <p>On a first run with no saved machine, the <b>Devices</b> window opens. It says “No machines yet” and offers <b>Find My Laser</b>, <b>Create Manually</b> and <b>Import…</b>. Chapter 4 explains the choices.</p>
 
 <div class="callout tip">
   <span class="label">Where settings live</span>
-  <p>Windows: <span class="code">%APPDATA%\EtchRay\data</span>. Linux: <span class="code">~/.local/share/etchray</span>. macOS: <span class="code">~/Library/Application Support/EtchRay</span>. The folder contains <span class="code">app.ron</span> (preferences and machines) and <span class="code">crash.log</span> if something goes wrong.</p>
+  <p>Windows: <span class="code">%APPDATA%\BurnCraft\data</span>. Linux: <span class="code">~/.local/share/burncraft</span>. macOS: <span class="code">~/Library/Application Support/BurnCraft</span>. The folder contains <span class="code">app.ron</span> (preferences and machines) and <span class="code">crash.log</span> if something goes wrong.</p>
 </div>
 
 
 <!-- ============================== 3. Workspace ============================== -->
 <h1 id="workspace">3. The workspace</h1>
 
-<p class="lead">EtchRay keeps the design, its layer settings and the machine controls visible at the same time. The screenshot below labels the main regions.</p>
+<p class="lead">BurnCraft keeps the design, its layer settings and the machine controls visible at the same time. The screenshot below labels the main regions.</p>
 
 <figure class="figure-wide">
-  <img src="assets/workspace-annotated.png" alt="Annotated EtchRay workspace with numbered regions">
+  <img src="assets/workspace-annotated.png" alt="Annotated BurnCraft workspace with numbered regions">
   <figcaption><b>The main window.</b> (1) menu bar, (2) toolbar and properties bar, (3) drawing tools, (4) canvas and rulers, (5) Cuts/Layers panel, (6) Laser panel, (7) ribbon tabs, (8) status bar.</figcaption>
 </figure>
 
@@ -185,7 +185,7 @@
 <ul>
   <li><b>Find My Laser</b> scans USB serial ports and recognises common GRBL, Marlin, Smoothieware, Ruida and LaserPecker devices.</li>
   <li><b>Create Manually</b> walks through controller, connection, size and origin for a machine that is not detected.</li>
-  <li><b>Import…</b> loads a LightBurn <span class="code">.lbdev</span> / <span class="code">.lbzip</span> device file or a EtchRay <span class="code">.bcdev</span> file.</li>
+  <li><b>Import…</b> loads a LightBurn <span class="code">.lbdev</span> / <span class="code">.lbzip</span> device file or a BurnCraft <span class="code">.bcdev</span> file.</li>
   <li><b>Edit</b>, <b>Duplicate</b>, <b>Remove</b>, <b>Export…</b> and <b>Export All…</b> manage the list.</li>
 </ul>
 
@@ -211,7 +211,7 @@
   <li>Set the full-power S value: GRBL is usually <span class="code">1000</span> (<span class="code">$30</span>), Marlin <span class="code">255</span>, Smoothieware <span class="code">1</span>.</li>
   <li>For GRBL, enable laser mode with <span class="code">$32=1</span> so the beam turns off during travel moves.</li>
   <li>Use <b>Read from machine</b> to fetch the work area from <span class="code">$130</span> and <span class="code">$131</span>.</li>
-  <li>EtchRay reads the controller's maximum speeds from <span class="code">$110</span> and <span class="code">$111</span> where available, and caps layer and test-pattern speeds to them.</li>
+  <li>BurnCraft reads the controller's maximum speeds from <span class="code">$110</span> and <span class="code">$111</span> where available, and caps layer and test-pattern speeds to them.</li>
   <li>If the board resets when the port opens, turn DTR off in the machine settings.</li>
 </ul>
 
@@ -228,7 +228,7 @@
 <ul>
   <li>Close the manufacturer's app before connecting; only one program can own the serial port.</li>
   <li>For an LP2 Plus, import its <span class="code">.lbdev</span> file, then choose your own serial port (the stored port may differ).</li>
-  <li>For an LP2, EtchRay speaks the LaserPecker protocol directly. <b>Find My Laser</b> can recognise it, or create a LaserPecker 2 machine manually.</li>
+  <li>For an LP2, BurnCraft speaks the LaserPecker protocol directly. <b>Find My Laser</b> can recognise it, or create a LaserPecker 2 machine manually.</li>
   <li>On Windows the LP2 may need the CH340 USB serial driver.</li>
   <li>Layer speed is shown as <b>depth</b> for the LP2, as in the LaserPecker app. Framing, the roller and the LP2's own settings are described in the Laser panel.</li>
 </ul>
@@ -241,7 +241,7 @@
 </ul>
 
 <h2>Machine Settings (GRBL)</h2>
-<p><b>Laser → Machine Settings</b> reads the controller's <span class="code">$$</span> settings with descriptions. Change only the values you understand, then write back the changes. EtchRay sends only what changed. Export the settings to a file before experimenting, so you can restore them.</p>
+<p><b>Laser → Machine Settings</b> reads the controller's <span class="code">$$</span> settings with descriptions. Change only the values you understand, then write back the changes. BurnCraft sends only what changed. Export the settings to a file before experimenting, so you can restore them.</p>
 <p>Common settings include steps per millimetre, maximum speed, acceleration, travel limits, homing direction and laser mode. Do not copy settings from another machine unless you know its mechanics match.</p>
 
 <div class="callout warning">
@@ -276,20 +276,20 @@
 <!-- ============================== 5. Designs ============================== -->
 <h1 id="designs">5. Create, import and save a design</h1>
 
-<p class="lead">You can start from an empty bed, draw directly in EtchRay, use the built-in Art library, or import existing artwork.</p>
+<p class="lead">You can start from an empty bed, draw directly in BurnCraft, use the built-in Art library, or import existing artwork.</p>
 
 <h2>Start a project</h2>
 <ul>
   <li><b>File → New</b> clears the design and starts a new project.</li>
-  <li><b>File → Open</b> opens a EtchRay project (<span class="code">.etchray</span>), LightBurn project, RDWorks project or LaserPecker project.</li>
+  <li><b>File → Open</b> opens a BurnCraft project (<span class="code">.bcproj</span>), LightBurn project, RDWorks project or LaserPecker project.</li>
   <li><b>File → Import</b> (<span class="kbd">Ctrl</span>+<span class="kbd">I</span>) places vector art or a picture into the current design.</li>
-  <li>You can also drag files onto the EtchRay window.</li>
+  <li>You can also drag files onto the BurnCraft window.</li>
   <li><b>File → Open Recent</b> lists the last ten projects.</li>
 </ul>
 
 <h2>Draw</h2>
 <p>Pick a tool from the left strip or use its shortcut: <span class="kbd">R</span> rectangle, <span class="kbd">E</span> ellipse, <span class="kbd">P</span> polygon, <span class="kbd">S</span> star, <span class="kbd">T</span> text, <span class="kbd">L</span> line/path, <span class="kbd">N</span> node edit, <span class="kbd">M</span> measure. Hold <span class="kbd">Shift</span> while dragging a rectangle or ellipse for a square or circle.</p>
-<p>Text uses any installed font, with bold, italic, alignment, letter and line spacing. <b>EtchRay Single Line</b> is a built-in stroke font for quick engraving. Text can be welded, split into individual letters, placed on a path, or turned into a monogram.</p>
+<p>Text uses any installed font, with bold, italic, alignment, letter and line spacing. <b>BurnCraft Single Line</b> is a built-in stroke font for quick engraving. Text can be welded, split into individual letters, placed on a path, or turned into a monogram.</p>
 
 <h2>The Art tab</h2>
 <p>The Art tab is a library of ready-made shapes and templates: coasters, tags, keychains, plaques, more than a hundred shapes in ten groups, repeating borders and product outlines. Set the size, then click a shape to place it on the bed.</p>
@@ -301,10 +301,10 @@
 
 <h2>Import formats</h2>
 <table class="compact">
-  <thead><tr><th class="k">Format</th><th>What EtchRay reads</th></tr></thead>
+  <thead><tr><th class="k">Format</th><th>What BurnCraft reads</th></tr></thead>
   <tbody>
     <tr><td class="k">SVG</td><td>Colours map to layers; text becomes outlines. <b>File → Export SVG</b> writes the design back as SVG.</td></tr>
-    <tr><td class="k">DXF</td><td>Lines, polylines with arcs, circles, arcs, ellipses and splines. Units are honoured. Export writes polylines in millimetres, one DXF layer per EtchRay layer.</td></tr>
+    <tr><td class="k">DXF</td><td>Lines, polylines with arcs, circles, arcs, ellipses and splines. Units are honoured. Export writes polylines in millimetres, one DXF layer per BurnCraft layer.</td></tr>
     <tr><td class="k">PDF / Illustrator</td><td>Vector paths from the first page. Text and images are reported rather than imported. Modern <span class="code">.ai</span> files that are PDF-compatible work the same way.</td></tr>
     <tr><td class="k">LightBurn</td><td><span class="code">.lbrn2</span> / <span class="code">.lbrn</span> projects with layers, shapes, groups, images and editable text; <span class="code">.lbdev</span> / <span class="code">.lbzip</span> machine profiles.</td></tr>
     <tr><td class="k">RDWorks</td><td><span class="code">.rld</span> projects with layers, speeds, power, output, scan interval, lines, curves, text and pictures.</td></tr>
@@ -315,17 +315,17 @@
 </table>
 
 <h2>Save and recover</h2>
-<p><b>File → Save</b> (<span class="kbd">Ctrl</span>+<span class="kbd">S</span>) writes a <span class="code">.etchray</span> project, including embedded pictures. <b>Save As</b> is <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">S</span>. Unsaved changes are backed up every minute, and saves are written atomically; if EtchRay closes unexpectedly, it offers to restore the backup on the next start.</p>
+<p><b>File → Save</b> (<span class="kbd">Ctrl</span>+<span class="kbd">S</span>) writes a <span class="code">.bcproj</span> project, including embedded pictures. <b>Save As</b> is <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">S</span>. Unsaved changes are backed up every minute, and saves are written atomically; if BurnCraft closes unexpectedly, it offers to restore the backup on the next start.</p>
 
 <div class="callout tip">
   <span class="label">Import first, then set the bed</span>
-  <p>Imported artwork is placed on the current work area. If the design is much larger than the bed, EtchRay frames it and the status bar shows the design size. You can then scale it, tile it, or change the work area in <b>View</b>.</p>
+  <p>Imported artwork is placed on the current work area. If the design is much larger than the bed, BurnCraft frames it and the status bar shows the design size. You can then scale it, tile it, or change the work area in <b>View</b>.</p>
 </div>
 
 <!-- ============================== 6. Editing ============================== -->
 <h1 id="editing">6. Edit and arrange</h1>
 
-<p class="lead">EtchRay is also a vector editor. The tools below are enough to clean up imported files and prepare production-ready artwork.</p>
+<p class="lead">BurnCraft is also a vector editor. The tools below are enough to clean up imported files and prepare production-ready artwork.</p>
 
 <h2>Select and transform</h2>
 <ul>
@@ -423,7 +423,7 @@
 
 <h3>Everyday settings</h3>
 <ul>
-  <li><b>Speed</b> — how fast the head moves. The machine's reported maximum is enforced where EtchRay knows it.</li>
+  <li><b>Speed</b> — how fast the head moves. The machine's reported maximum is enforced where BurnCraft knows it.</li>
   <li><b>Max power / min power</b> — the power range for the layer. For GRBL, this maps to the controller's S value; for Ruida, to its power scale.</li>
   <li><b>Pass count</b> — repeat the same path. More passes at lower power can cut thick material more cleanly than one hot pass.</li>
   <li><b>Interval</b> — the spacing between fill scan lines. A smaller interval is darker but slower.</li>
@@ -499,7 +499,7 @@
 <ul>
   <li><b>Play / Stop</b> simulates the job; the speed selector goes from 1× to 100×.</li>
   <li>Drag the progress bar to inspect any point. <b>Finished</b> jumps to the end.</li>
-  <li><b>Fill window</b> enlarges the preview to the whole EtchRay window.</li>
+  <li><b>Fill window</b> enlarges the preview to the whole BurnCraft window.</li>
   <li>Scroll to zoom; drag to pan; <b>Fit view</b> (or double-click) shows the whole job.</li>
   <li><b>Lines</b> and <b>Realistic</b> switch between a clean toolpath and a simulated burn on a material.</li>
 </ul>
@@ -574,12 +574,12 @@
 <!-- ============================== 10. Tools ============================== -->
 <h1 id="tools">10. Tools and extras</h1>
 
-<p class="lead">EtchRay includes production helpers that would otherwise need separate programs. They all add ordinary editable shapes to the design, so you can adjust them before cutting.</p>
+<p class="lead">BurnCraft includes production helpers that would otherwise need separate programs. They all add ordinary editable shapes to the design, so you can adjust them before cutting.</p>
 
 <h2>Makers and boxes</h2>
 <ul>
   <li><b>Box Generator</b> makes finger-jointed boxes, open-top boxes, living hinges and other box variants from material thickness and dimensions.</li>
-  <li><b>External Tools → boxes.py</b> opens the public <a href="https://boxes.hackerspace-bamberg.de/">boxes.py</a> generator in your browser. EtchRay is not affiliated with boxes.py; we are fans of their work and take no credit for it. Download the SVG and import it with <b>File → Import</b>.</li>
+  <li><b>External Tools → boxes.py</b> opens the public <a href="https://boxes.hackerspace-bamberg.de/">boxes.py</a> generator in your browser. BurnCraft is not affiliated with boxes.py; we are fans of their work and take no credit for it. Download the SVG and import it with <b>File → Import</b>.</li>
   <li><b>Signs &amp; plaques</b>, <b>gears</b>, <b>puzzles</b>, <b>packaging</b>, <b>tuck-end boxes</b> and <b>envelopes</b> are available from the box/maker tools.</li>
 </ul>
 
@@ -629,7 +629,7 @@
 <h2>Three quick recipes</h2>
 <h3>A simple engraved sign</h3>
 <ol>
-  <li>Place a blank or rectangle at the required size, then add text with a font and height. Use EtchRay Single Line for a quick score.</li>
+  <li>Place a blank or rectangle at the required size, then add text with a font and height. Use BurnCraft Single Line for a quick score.</li>
   <li>Put the outline on a Line layer and the text on a Fill or Fill + Line layer.</li>
   <li>Set the material, preview, frame and cut.</li>
 </ol>
@@ -652,11 +652,11 @@
 <table class="compact">
   <thead><tr><th class="k">Command</th><th>Result</th></tr></thead>
   <tbody>
-    <tr><td class="k">File → Save / Save As</td><td>EtchRay project <span class="code">.etchray</span>, with images embedded and layer settings saved.</td></tr>
+    <tr><td class="k">File → Save / Save As</td><td>BurnCraft project <span class="code">.bcproj</span>, with images embedded and layer settings saved.</td></tr>
     <tr><td class="k">File → Export SVG</td><td>Vector SVG of the design.</td></tr>
-    <tr><td class="k">File → Export DXF</td><td>Polylines in millimetres, one DXF layer per EtchRay layer, in the layer colour.</td></tr>
+    <tr><td class="k">File → Export DXF</td><td>Polylines in millimetres, one DXF layer per BurnCraft layer, in the layer colour.</td></tr>
     <tr><td class="k">File → Save G-code</td><td>G-code for a G-code machine, using the current layer settings.</td></tr>
-    <tr><td class="k">Devices → Export</td><td>EtchRay device file <span class="code">.bcdev</span> for one machine or the whole device list.</td></tr>
+    <tr><td class="k">Devices → Export</td><td>BurnCraft device file <span class="code">.bcdev</span> for one machine or the whole device list.</td></tr>
   </tbody>
 </table>
 
@@ -691,11 +691,11 @@
 
 <h2>The program does not start</h2>
 <ul>
-  <li>On Windows, check that the zip was fully extracted and that <span class="code">etchray.exe</span> is not still inside the compressed folder.</li>
+  <li>On Windows, check that the zip was fully extracted and that <span class="code">burncraft.exe</span> is not still inside the compressed folder.</li>
   <li>If the window never appears, read <span class="code">crash.log</span> in the app data folder. The path is shown in the error dialog.</li>
-  <li>If the graphics driver cannot start, EtchRay tries OpenGL automatically. To force it, set the environment variable <span class="code">BURNCRAFT_RENDERER=gl</span> before launching.</li>
-  <li>Update the graphics driver. EtchRay needs DirectX 12, Vulkan or OpenGL 2 or newer.</li>
-  <li>The build is unofficial. Check <b>Help → About EtchRay</b> and report the branch and commit with the problem.</li>
+  <li>If the graphics driver cannot start, BurnCraft tries OpenGL automatically. To force it, set the environment variable <span class="code">BURNCRAFT_RENDERER=gl</span> before launching.</li>
+  <li>Update the graphics driver. BurnCraft needs DirectX 12, Vulkan or OpenGL 2 or newer.</li>
+  <li>The build is unofficial. Check <b>Help → About BurnCraft</b> and report the branch and commit with the problem.</li>
 </ul>
 
 <h2>The machine is not found</h2>
@@ -728,7 +728,7 @@
 
 <h2>The job runs slower than the settings</h2>
 <ul>
-  <li>EtchRay caps speed to the controller's reported maximum. Check the cap shown in the layer editor.</li>
+  <li>BurnCraft caps speed to the controller's reported maximum. Check the cap shown in the layer editor.</li>
   <li>The estimate includes acceleration, overscan and travel; a long estimate is not necessarily a bug.</li>
   <li>Fill jobs are much slower than line jobs. Offset fill can be faster for text and thin outlines.</li>
 </ul>
@@ -741,17 +741,17 @@
 </ul>
 
 <h2>Recovering a project</h2>
-<p>If EtchRay closes unexpectedly, start it again. If a recovery file exists, EtchRay offers to restore it. The recovery files are in the app data folder under <span class="code">recovery</span>. Do not delete them before deciding whether the newer work is worth keeping.</p>
+<p>If BurnCraft closes unexpectedly, start it again. If a recovery file exists, BurnCraft offers to restore it. The recovery files are in the app data folder under <span class="code">recovery</span>. Do not delete them before deciding whether the newer work is worth keeping.</p>
 
 <h2>Reporting problems</h2>
-<p>Include the version, the fork, the branch and commit from <b>Help → About EtchRay</b>, the machine/controller, what you expected and what happened, and any message from <span class="code">crash.log</span>. A photo of the material and the Preview screenshot are often useful.</p>
+<p>Include the version, the fork, the branch and commit from <b>Help → About BurnCraft</b>, the machine/controller, what you expected and what happened, and any message from <span class="code">crash.log</span>. A photo of the material and the Preview screenshot are often useful.</p>
 
 <h2>More quick checks</h2>
 <ul>
   <li><b>Imported design looks wrong:</b> check the layer colours, page/artboard size and units. Text in a PDF or bitmap is not imported as editable outlines.</li>
   <li><b>Job is offset on the material:</b> check the origin corner in the machine profile and frame the job again before starting.</li>
   <li><b>Homing goes the wrong way:</b> the machine's homing direction and origin are machine settings, not layer settings. Change them only with the manufacturer's values.</li>
-  <li><b>EtchRay feels slow:</b> large image files, Burn Preview and dense fills are expensive. Close the Preview while editing, or simplify traced artwork.</li>
+  <li><b>BurnCraft feels slow:</b> large image files, Burn Preview and dense fills are expensive. Close the Preview while editing, or simplify traced artwork.</li>
 </ul>
 
 <!-- ============================== 13. Safety ============================== -->
@@ -797,24 +797,24 @@
 <!-- ============================== 14. Licence ============================== -->
 <h1 id="license">14. Licence, credits and source</h1>
 
-<h2>EtchRay</h2>
-<p>EtchRay is free software: you can redistribute it and/or modify it under the terms of the <b>GNU General Public License, version 3 or later</b>. It comes with no warranty, including without the implied warranty of merchantability or fitness for a particular purpose. See <span class="code">LICENSE</span> in the source tree.</p>
+<h2>BurnCraft</h2>
+<p>BurnCraft is free software: you can redistribute it and/or modify it under the terms of the <b>GNU General Public License, version 3 or later</b>. It comes with no warranty, including without the implied warranty of merchantability or fitness for a particular purpose. See <span class="code">LICENSE</span> in the source tree.</p>
 
 <h2>This build</h2>
-<p>This is an <b>unofficial build from the waltersenekal fork</b>. The original project and source are at <a href="https://github.com/DnG-Crafts/BurnCraft">github.com/DnG-Crafts/BurnCraft</a>; this fork is at <a href="https://github.com/waltersenekal/EtchRay">github.com/waltersenekal/EtchRay</a>. The exact branch and commit used for the binary are shown in <b>Help → About EtchRay</b> and in <span class="code">BUILD-INFO.txt</span> in the Windows zip.</p>
+<p>This is an <b>unofficial build from the waltersenekal fork</b>. The original project and source are at <a href="https://github.com/DnG-Crafts/BurnCraft">github.com/DnG-Crafts/BurnCraft</a>; this fork is at <a href="https://github.com/waltersenekal/BurnCraft">github.com/waltersenekal/BurnCraft</a>. The exact branch and commit used for the binary are shown in <b>Help → About BurnCraft</b> and in <span class="code">BUILD-INFO.txt</span> in the Windows zip.</p>
 <p>No warranty is offered by this fork. If you distribute a modified build, keep the GPL notices, make the corresponding source available, and do not imply that it is the original project.</p>
 
 <figure class="figure-small">
-  <img src="assets/about-dialog.png" alt="The About EtchRay window showing the unofficial fork, branch, commit and original project link">
-  <figcaption><b>Help → About EtchRay.</b> A build says exactly where it came from. The exact wording depends on the branch and commit it was compiled from.</figcaption>
+  <img src="assets/about-dialog.png" alt="The About BurnCraft window showing the unofficial fork, branch, commit and original project link">
+  <figcaption><b>Help → About BurnCraft.</b> A build says exactly where it came from. The exact wording depends on the branch and commit it was compiled from.</figcaption>
 </figure>
 
 
 <h2>boxes.py</h2>
-<p><b>External Tools → boxes.py</b> opens the public <a href="https://boxes.hackerspace-bamberg.de/">boxes.py</a> site. boxes.py is a separate project by Florian Festi and contributors, licensed GPL-3.0-or-later. EtchRay is not affiliated with boxes.py, bundles none of its code and takes no credit for its work. Import the SVG you generate there with <b>File → Import</b>.</p>
+<p><b>External Tools → boxes.py</b> opens the public <a href="https://boxes.hackerspace-bamberg.de/">boxes.py</a> site. boxes.py is a separate project by Florian Festi and contributors, licensed GPL-3.0-or-later. BurnCraft is not affiliated with boxes.py, bundles none of its code and takes no credit for its work. Import the SVG you generate there with <b>File → Import</b>.</p>
 
 <h2>Third-party software</h2>
-<p>EtchRay uses Rust crates from crates.io under their own licences, all compatible with GPL-3.0. The full list and notices are in <span class="code">NOTICE</span> and the dependency metadata. The application icon and the screenshots in this manual are part of the EtchRay project.</p>
+<p>BurnCraft uses Rust crates from crates.io under their own licences, all compatible with GPL-3.0. The full list and notices are in <span class="code">NOTICE</span> and the dependency metadata. The application icon and the screenshots in this manual are part of the BurnCraft project.</p>
 
 <!-- ============================== Appendix ============================== -->
 <h1 id="changes">Appendix: recent changes</h1>
@@ -848,8 +848,8 @@
   <li>Preview panning, zoom and travel settings not being remembered.</li>
 </ul>
 
-<p class="end">EtchRay {{VERSION}} · Unofficial waltersenekal build · November 2026<br>
-Original project: github.com/DnG-Crafts/BurnCraft · Fork: github.com/waltersenekal/EtchRay</p>
+<p class="end">BurnCraft {{VERSION}} · Unofficial waltersenekal build · November 2026<br>
+Original project: github.com/DnG-Crafts/BurnCraft · Fork: github.com/waltersenekal/BurnCraft</p>
 
 </body>
 </html>

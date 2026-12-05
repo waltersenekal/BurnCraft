@@ -7,15 +7,15 @@
     {
       // Recommended: install the "CodeLLDB" extension (vadimcn.vscode-lldb).
       // Rust-aware value display and clean stepping.
-      "name": "EtchRay (CodeLLDB)",
+      "name": "BurnCraft (CodeLLDB)",
       "type": "lldb",
       "request": "launch",
       "cargo": {
-        "args": ["build", "-p", "etchray"],
-        "filter": { "name": "etchray", "kind": "bin" }
+        "args": ["build", "-p", "burncraft"],
+        "filter": { "name": "burncraft", "kind": "bin" }
       },
       // No "program" here: the cargo block above locates the binary itself,
-      // which also keeps this working on Windows (target\debug\etchray.exe).
+      // which also keeps this working on Windows (target\debug\burncraft.exe).
       "cwd": "${workspaceFolder}",
       "args": [],
       "env": {}
@@ -24,10 +24,10 @@
       // Linux only: uses the system gdb via the C/C++ extension. macOS has no
       // /usr/bin/gdb and Windows has no system gdb, so use the CodeLLDB
       // configuration there instead.
-      "name": "EtchRay (gdb, Linux)",
+      "name": "BurnCraft (gdb, Linux)",
       "type": "cppdbg",
       "request": "launch",
-      "program": "${workspaceFolder}/target/debug/etchray",
+      "program": "${workspaceFolder}/target/debug/burncraft",
       "args": [],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

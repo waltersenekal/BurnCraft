@@ -1,0 +1,12 @@
+[package]
+name = "bc-job"
+edition = "2024"
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+bc-doc = { path = "../bc-doc" }
+bc-geom = { path = "../bc-geom" }
+bc-raster = { path = "../bc-raster" }
+serde = { version = "1.0.229", features = ["derive"] }
+
