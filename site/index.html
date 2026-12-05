@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EtchRay — laser cutting and engraving software</title>
+<meta name="description" content="EtchRay is free, open-source software for laser cutters and engravers: design, prepare and run jobs on Ruida, G-code and galvo machines.">
+<meta property="og:title" content="EtchRay — laser cutting and engraving software">
+<meta property="og:description" content="Design, prepare and run jobs on laser cutters and engravers. Free, fast, and written in Rust.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://etchray.com/">
+<meta property="og:image" content="https://etchray.com/icon.png">
+<link rel="icon" href="icon.png" type="image/png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="brand" href="/">
+    <img src="icon.png" alt="" width="36" height="36">
+    <span>EtchRay</span>
+  </a>
+  <nav>
+    <a href="#features">Features</a>
+    <a href="#download">Download</a>
+    <a href="https://github.com/waltersenekal/EtchRay/releases/latest">Releases</a>
+    <a href="https://github.com/waltersenekal/EtchRay">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <img class="hero-icon" src="icon.png" alt="EtchRay icon" width="128" height="128">
+    <h1>Laser cutting and engraving,<br>in one window.</h1>
+    <p class="lede">
+      Draw or import a design, set cut, fill and image settings by layer, preview the
+      toolpath with a time estimate, then frame and run the job on your machine.
+    </p>
+    <div class="actions">
+      <a class="button primary" href="https://github.com/waltersenekal/EtchRay/releases/latest">Download</a>
+      <a class="button" href="https://github.com/waltersenekal/EtchRay">Source code</a>
+      <a class="button" href="https://github.com/waltersenekal/EtchRay/blob/main/docs/manual/EtchRay-User-Manual.pdf">User manual</a>
+    </div>
+    <p class="meta">Free and open source · GPL-3.0 · Windows, macOS and Linux · Written in Rust</p>
+    <p class="notice">
+      EtchRay is in early development. Ruida over Ethernet has been run on real hardware;
+      other drivers are tested against simulated controllers. Always supervise a running job.
+    </p>
+  </section>
+
+  <section id="features" class="features">
+    <h2>Everything in one place</h2>
+    <div class="grid">
+      <article>
+        <h3>Design and arrange</h3>
+        <p>Shapes, paths, node editing, text in any installed font, booleans, offsets,
+           arrays, nesting, barcodes and QR codes, and image tracing.</p>
+      </article>
+      <article>
+        <h3>Bring your work</h3>
+        <p>Open LightBurn projects and device profiles, RDWorks projects, LaserPecker
+           Design Space files, plus SVG, DXF, PDF, AI, EPS and EMF.</p>
+      </article>
+      <article>
+        <h3>Preview before you cut</h3>
+        <p>Simulate the job with a time estimate and playback controls, and run design
+           checks that find broken outlines, duplicates and shapes off the bed.</p>
+      </article>
+      <article>
+        <h3>Layers that make sense</h3>
+        <p>Cut, fill, line and picture layers with speed, power, passes, interval and
+           kerf, saved with the project.</p>
+      </article>
+      <article>
+        <h3>Camera overlay</h3>
+        <p>Line up designs on the material using a webcam over the bed, and batch
+           engrave on jigs by marking slots.</p>
+      </article>
+      <article>
+        <h3>Know your machine</h3>
+        <p>Test patterns for speed and power, rotary setup by chuck circumference, and
+           a work area read straight from GRBL.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="machines">
+    <h2>Supported lasers</h2>
+    <p>
+      <strong>Ruida</strong> DSP controllers (most CO₂ lasers, over Ethernet or USB),
+      <strong>G-code</strong> machines (GRBL, Marlin, Smoothieware, and diode lasers such as
+      the LaserPecker LP2 Plus), and <strong>galvo</strong> fiber, UV and CO₂ markers.
+    </p>
+  </section>
+
+  <section id="download" class="download">
+    <h2>Download</h2>
+    <p>Builds are published on the releases page:</p>
+    <ul class="downloads">
+      <li><a href="https://github.com/waltersenekal/EtchRay/releases/latest">Windows (64-bit zip)</a></li>
+      <li><a href="https://github.com/waltersenekal/EtchRay/releases/latest">Linux (x86_64 tar.gz)</a></li>
+      <li><a href="https://github.com/waltersenekal/EtchRay/releases/latest">macOS (universal app)</a></li>
+    </ul>
+    <p class="meta">
+      The builds are unsigned, so Windows SmartScreen may warn on first run.
+      Each release includes the illustrated PDF manual and build information.
+    </p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>
+    <strong>EtchRay</strong> is free software under the
+    <a href="https://github.com/waltersenekal/EtchRay/blob/main/LICENSE">GNU GPL v3.0 or later</a>,
+    with no warranty.
+  </p>
+  <p>
+    EtchRay is an independent fork of
+    <a href="https://github.com/DnG-Crafts/BurnCraft">BurnCraft</a> by DnG-Crafts and
+    contributors, and continues as its own project. Their original code and copyright
+    remain with them.
+  </p>
+  <p class="links">
+    <a href="https://github.com/waltersenekal/EtchRay">Code</a> ·
+    <a href="https://github.com/waltersenekal/EtchRay/issues">Issues</a> ·
+    <a href="https://github.com/waltersenekal/EtchRay/blob/main/PRIVACY.md">Privacy</a>
+  </p>
+</footer>
+
+</body>
+</html>
