@@ -1446,7 +1446,10 @@ impl Preview {
             ctx.request_repaint();
         }
         let moment = self.job.moment(Point::ORIGIN, self.rapid_speed, self.progress as f64);
-        let mut window = centered(ctx, format!("Preview: {}", self.title)).id(egui::Id::new("preview-window")).open(&mut open).default_size([760.0, 600.0]);
+        // Filling uses its own window id, so the floating window's remembered position and size
+        // are left untouched and come back when "Fill window" is unticked.
+        let window_id = if self.fill_window { egui::Id::new("preview-window-filled") } else { egui::Id::new("preview-window") };
+        let mut window = centered(ctx, format!("Preview: {}", self.title)).id(window_id).open(&mut open).default_size([760.0, 600.0]);
         if self.fill_window {
             // Pinned to the whole app window: no title-bar centring, no resize handles.
             window = window.pivot(egui::Align2::LEFT_TOP).fixed_rect(ctx.content_rect());
